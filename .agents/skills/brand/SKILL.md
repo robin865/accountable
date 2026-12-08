@@ -1,3 +1,8 @@
+---
+name: brand
+description: Use this skill for any UI work to apply the Accountable brand guidelines, including fonts, colors, surfaces, layout rules, and tone.
+---
+
 # Brand
 
 ## Fonts
