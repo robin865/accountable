@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 \"$COPILOT_HOOK_DIR/permissions.py\"",
+        "matcher": "bash|powershell|view|Bash|Read"
+      }
+    ]
+  }
+}
