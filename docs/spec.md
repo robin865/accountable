@@ -38,8 +38,10 @@ accountable/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI app, startup DB init + auto-seed, routers
-│   │   ├── config.py         # Settings (DB path env var, CORS)
-│   │   ├── db.py             # SQLAlchemy Core engine, MetaData, table definitions
+│   │   ├── config.py         # Settings (DATABASE_URL / ACCOUNTABLE_DB_PATH, CORS)
+│   │   ├── db.py             # SQLAlchemy Core engine and connection lifecycle
+│   │   ├── tables.py         # SQLAlchemy Core MetaData and Table definitions
+│   │   ├── deps.py           # FastAPI dependencies (DB connection; future auth)
 │   │   ├── seed.py           # Deterministic sample dataset generator + CLI entrypoint
 │   │   ├── schemas.py        # Pydantic v2 request/response models
 │   │   ├── services/         # Domain logic (deals, deletes, timelines, dashboard, search)
@@ -51,7 +53,7 @@ accountable/
 │   ├── index.html
 │   └── src/
 │       ├── main.tsx          # Entry point + local @fontsource imports
-│       ├── api/              # Typed fetch client for /api
+│       ├── api/              # Base HTTP transport (client.ts) and CRM calls (crm.ts)
 │       ├── components/       # Layout shell, modals, tables, charts, cards, badges
 │       ├── pages/            # Dashboard, Organizations, Contacts, Deals, Pipeline, details
 │       ├── hooks/            # Keyboard shortcuts, data fetching, duplicate checks
@@ -80,8 +82,8 @@ Prefer mature, well-supported libraries over custom code:
 
 - Backend serves JSON API at `http://127.0.0.1:8000/api`.
 - Frontend Vite dev server runs at `http://localhost:5173` and proxies `/api` requests to the backend.
-- Database location is controlled by `ACCOUNTABLE_DB_PATH` (defaults to `backend/data/accountable.db`).
-- SQLite runs with `PRAGMA foreign_keys = ON` configured via SQLAlchemy Core engine connect event (no raw SQL queries in application logic; foreign key enforcement and transaction integrity are handled cleanly in the service layer).
+- Database connection is controlled by `DATABASE_URL` (supporting future Supabase Postgres), falling back to local SQLite via `ACCOUNTABLE_DB_PATH` (default `backend/data/accountable.db`).
+- On SQLite engines, `PRAGMA foreign_keys = ON` is enabled via a SQLAlchemy Core engine connect event (no raw SQL queries in application logic; foreign key enforcement and transaction integrity are handled cleanly in the service layer).
 - All backend tests (`pytest`) and browser tests (`e2e/`) point `ACCOUNTABLE_DB_PATH` to a dedicated temporary database file so running `npm test` never alters the user's data.
 
 ### Root npm scripts (Mac, Linux, Windows)
@@ -360,7 +362,7 @@ Use `tabular-nums` on `JetBrains Mono` numerical columns so currency values and 
 | `--color-tertiary-text` | `#B84A27` | — | Darkened Coral for small readable text on light backgrounds |
 | `--color-info` | `#118AB2` | `#FFFFFF` | Informational badges, 4th chart/stage series, active links (Cerulean) |
 | `--color-alert` | `#EF476F` | `#FFFFFF` | Overdue indicators, destructive confirmations, error banners, Lost stage, 5th series (Raspberry) |
-| `--color-ink-dark-bg` | `#CDD8DB` | — | Sea Mist token reserved for future dark mode |
+| `--color-ink-dark-bg` | `#CDD8DB` | — | Sea Mist ink on dark Midnight surfaces (left command rail, Midnight KPI emphasis tile, and future dark mode) |
 
 ### 5.3 Brand Series and Stage Mapping
 
@@ -394,35 +396,38 @@ When multiple categories sit side by side, follow the brand order: **Sea Green -
 
 ## 6. Screen-by-Screen UI and Interaction Design
 
+Visual layout and surface hierarchy follow **Mockup 4** (`docs/mockups/04-command-horizon-dashboard.html` and `docs/mockups/04-command-horizon-pipeline.html`).
+
 ### 6.1 Application Shell and Global Search
 
 - **Viewport target**: Modern desktop browsers (Chrome primary) at `>= 1280px` width.
-- **Left navigation rail** (`224px` fixed width, white rounded floating panel or full-height clean white panel without edge borders):
-  - Brand mark (`Accountable` in Instrument Sans bold + quiet Instrument Serif subtitle such as `Sales CRM`).
-  - Five navigation items with Lucide icons: `Dashboard`, `Organizations`, `Contacts`, `Deals`, `Pipeline`. Active item uses a rounded Sea Green `#06D6A0` pill with Midnight `#073B4C` text.
-- **Top header bar** (sits directly on `#F0F4F5` canvas, no top or bottom hairline border):
-  - Current section heading on the left.
-  - **Global search input** on the right (rounded white pill, placeholder `Search organizations, contacts, deals`, shortcut hint `/` or `Ctrl K` / `Cmd K`).
+- **Midnight left command rail** (`212px` fixed width, full-height Midnight `#073B4C` rail with Sea Mist `#CDD8DB` ink, no edge borders):
+  - Brand mark (Sea Green `#06D6A0` square dot + `Accountable` in Instrument Sans bold white + quiet Instrument Serif italic subtitle such as `Daily sales desk`).
+  - Five navigation items with Lucide icons: `Dashboard`, `Organizations`, `Contacts`, `Deals`, `Pipeline`. Active item uses a rounded Sea Green `#06D6A0` pill with Midnight `#073B4C` text; hover uses subtle white tint.
+  - Compact workspace/date footer card at the bottom of the rail.
+- **Page header bar** (sits directly on `#F0F4F5` canvas, no top or bottom hairline border):
+  - Current section heading and quiet Instrument Serif italic subtitle on the left.
+  - **Global search input** and primary action button(s) on the right (rounded white input, placeholder `Search orgs, contacts, deals`, shortcut hint `/` or `Ctrl K` / `Cmd K`).
   - Typing queries `GET /api/search?q=...` (debounced ~150ms) and opens a rounded white dropdown with grouped results under `Organizations`, `Contacts`, and `Deals`. Clicking a result (or pressing Arrow keys + Enter) navigates straight to its detail page (`/organizations/:id`, `/contacts/:id`, `/deals/:id`). Shows `No matching records` when empty.
 - **Global API error banner**: If a request fails because the backend is unreachable or returns an error, display a clear Raspberry alert banner with a `Retry` button rather than failing silently.
 
 ### 6.2 Dashboard (`/`)
 
-Landing page designed to be clear, scannable, and visually compelling:
+Landing page following `04-command-horizon-dashboard.html`:
 
-1. **KPI Row** (4 equal-width rounded white cards, large `JetBrains Mono` figures):
-   - **Open Pipeline**: total `$` value and count of open deals.
-   - **Expected Revenue**: total weighted `$` value across open deals (`value * probability`).
-   - **Won Revenue (12 months)**: total `$` won and count of deals won over the last 12 months.
-   - **Open Follow-ups**: total open follow-ups, with a Raspberry pill showing `N overdue` whenever `overdue_follow_ups > 0`.
-2. **Charts Row 1** (2-column grid of rounded white cards):
-   - **Monthly Revenue Won (Line Chart)**: Recharts `LineChart` over the last 12 months in Sea Green (`#06D6A0` stroke, darkened `#048A67` hover tooltip text, `$` formatted Y-axis and tooltips in `JetBrains Mono`).
-   - **Deals Won by Month (Bar Chart)**: Recharts `BarChart` over the last 12 months in Marigold (`#FFC145` rounded-top bars, integer deal counts in `JetBrains Mono`).
-3. **Pipeline Funnel Visual** (full-width rounded white card):
-   - **Sales Funnel by Stage**: Custom responsive SVG or Recharts horizontal funnel visual showing `New`, `Qualified`, `Proposal`, `Negotiation`, and `Won` side by side (or stacked proportional funnel bars) in the brand stage palette, displaying stage name, deal count, total `$` value, and expected `$` revenue in `JetBrains Mono`. Clicking a stage navigates to `/pipeline`.
-4. **Operational Row** (2-column grid of rounded white cards):
-   - **Open Follow-ups**: All open follow-ups sorted overdue first, then due today, then upcoming. Each row has an inline checkbox/`Mark done` control, description, due date badge (Raspberry `Overdue` for `< today`, Marigold `Due today` for `== today`, neutral for future), and clickable link to the contact or deal. Marking done calls `PATCH /api/activities/{id}` with `{ "is_done": true }` and immediately updates the list and KPI count. Shows a clean empty state when no follow-ups remain.
-   - **Recent Activity**: Latest 10 entries (logged activities and automatic stage changes), newest first, with type pill, description, relative/formatted timestamp, and link to the related contact or deal.
+1. **Top Showcase Row** (`1.25fr : 1fr` asymmetric grid):
+   - **Sales Funnel by Stage** (left rounded white panel): Centered geometric 5-stage horizontal funnel across `New`, `Qualified`, `Proposal`, `Negotiation`, and `Won` in the brand stage palette, showing deal count on the left, proportional rounded stage bar with `$` total in the center, and expected `$` revenue on the right (all figures in `JetBrains Mono`). Clicking a stage navigates to `/pipeline`.
+   - **2×2 KPI Bento Grid** (right four rounded tiles, large `JetBrains Mono` figures):
+     - **Expected open revenue** (Midnight `#073B4C` emphasis tile with Sea Green `#06D6A0` headline figure and Sea Mist `#CDD8DB` subtext): total weighted `$` value across open deals (`value * probability`).
+     - **Open pipeline value**: total `$` value of open deals plus Raspberry pill when overdue open deals exist.
+     - **Won revenue (12 months)**: total `$` won and count of deals won over the last 12 months.
+     - **Open follow-ups**: total open follow-ups, with a Raspberry `N overdue` pill whenever `overdue_follow_ups > 0` and due-today count.
+2. **Equal 6:6 Trend Charts Row** (2-column grid of rounded white cards):
+   - **Monthly revenue won (Line Chart)**: Recharts `LineChart` over the last 12 months in Sea Green (`#06D6A0` stroke, darkened `#048A67` peak callout/tooltip text, `$` formatted Y-axis and tooltips in `JetBrains Mono`).
+   - **Deals won by month (Bar Chart)**: Recharts `BarChart` over the last 12 months in Marigold (`#FFC145` rounded-top bars, integer deal counts in `JetBrains Mono`).
+3. **Bottom 7:5 Operational Row**:
+   - **Open follow-ups** (left, 7 cols): Tabular list of all open follow-ups sorted overdue first, then due today, then upcoming. Each row has an inline checkbox/`Mark done` control, description, clickable link to the contact or deal, and due date badge (Raspberry pill for `< today`, Marigold `Due today` pill for `== today`, plain date for future). Marking done calls `PATCH /api/activities/{id}` with `{ "is_done": true }` and immediately updates the list and KPI count. Shows a clean empty state when no follow-ups remain.
+   - **Recent activity** (right, 5 cols): Latest 10 entries (logged activities and automatic stage changes), newest first, with type pill, description, timestamp, and link to the related contact or deal.
 
 ### 6.3 Organizations (`/organizations` and `/organizations/:id`)
 
@@ -462,20 +467,23 @@ Landing page designed to be clear, scannable, and visually compelling:
 
 ### 6.6 Pipeline (`/pipeline`)
 
-- **Board summary header**:
-  - Displays live **Open Pipeline Value** (`$...`) and **Open Expected Revenue** (`$...`) in `JetBrains Mono`, recalculating immediately on every card move, create, edit, or delete.
+Board layout following `04-command-horizon-pipeline.html`:
+
+- **Unified Open Pipeline Stage-Mix Meter panel** (rounded white panel above the board):
+  - Displays live **Open pipeline** (`$...`), **Expected revenue** (`$...` in darkened Sea Green), and **Open deals** count in `JetBrains Mono`, alongside a stage percentage legend and a single full-width proportional color bar across the four open stages (`New`, `Qualified`, `Proposal`, `Negotiation`), recalculating immediately on every card move, create, edit, or delete.
 - **Six-column Kanban board** (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`):
-  - Designed to display all six columns comfortably on `>= 1280px` desktop screens (e.g., 6-column CSS grid with minimum column width and clean compact cards).
-  - **Column header**: Stage pill/dot in the stage's brand color, stage title, deal count badge, column total value (`$...`), column expected revenue (`$...`), and `+` button to add a new deal pre-set to that stage.
-  - **Deal cards**: Rounded white cards (no outline, no side border) showing:
-    - Deal name (clickable link to `/deals/:id`)
+  - Designed to display all six columns cleanly at `>= 1280px` desktop widths inside recessed `#E6EEF0` rounded trays.
+  - **Column header card** (rounded white card at top of each tray): Stage color swatch, stage name, deal count, `+` button to add a new deal pre-set to that stage, column total value (`$...`), and column expected revenue (`$...`).
+  - **Compact deal cards**: Rounded white cards (no outline, no side border) showing:
+    - Prominent Raspberry `Overdue` pill at top on open deals where `close_date < today`
+    - Deal name (clickable link to `/deals/:id`) top-left and `$` value top-right in `JetBrains Mono`
     - Organization name
-    - Value (`$...`) and probability (`...%`) in `JetBrains Mono`
-    - Close date, with a prominent Raspberry `Overdue` pill on open deals where `close_date < today`
+    - Close date (highlighted in Raspberry when overdue, or `No close date`) and probability tag (`...%`, highlighted in soft Marigold when manually customized)
+  - **Empty column state**: Shows a quiet drop zone cue when a column has zero deals.
   - **Drag-and-drop (`@dnd-kit`)**:
     - Drag any card across columns to change its stage, or up/down inside its own column to drop it at any exact slot.
     - Drop indicator clearly shows target position; dragging renders a clean elevated `DragOverlay`.
-    - On drop: optimistic UI update updates card order, stage, probability (to new stage default if stage changed), close date (to today if moved to `Won`/`Lost`), and board/column totals immediately; calls `POST /api/deals/{id}/move`; reconciles with server response or rolls back and shows an error banner on failure.
+    - On drop: optimistic UI update updates card order, stage, probability (to new stage default if stage changed), close date (to today if moved to `Won`/`Lost`), and board/column totals + stage-mix meter immediately; calls `POST /api/deals/{id}/move`; reconciles with server response or rolls back and shows an error banner on failure.
 
 ### 6.7 Modals, Forms, Validation, and Keyboard Ergonomics
 
