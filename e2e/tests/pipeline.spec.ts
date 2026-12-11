@@ -79,4 +79,56 @@ test.describe("Pipeline six-column board drag-and-drop and quick-add", () => {
     await wonCol.getByRole("link", { name: "Pipeline Smoke Deal" }).click();
     await expect(page.getByText("Moved from Proposal to Won")).toBeVisible();
   });
+
+  test("reopens a Won deal preserving its close date and rolls back optimistic drag on API failure", async ({
+    page,
+  }) => {
+    await page.goto("/pipeline");
+
+    // 1. Drag a Won deal back to Negotiation -> probability updates to 75%, close_date is preserved
+    const wonCol = page.getByTestId("pipeline-col-Won");
+    const negCol = page.getByTestId("pipeline-col-Negotiation");
+    const wonCard = wonCol.locator("article").first();
+    const reopenedName = (await wonCard.getAttribute("data-deal-name"))!;
+    const closeDateBefore = (await wonCard.locator(".card-row3 span").first().textContent())?.trim();
+    expect(closeDateBefore).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    await dragCardToTarget(page, wonCard, negCol.locator("article").first());
+
+    const reopenedCard = negCol.locator("article", { hasText: reopenedName });
+    await expect(reopenedCard).toBeVisible();
+    await expect(reopenedCard.getByText("75%")).toBeVisible();
+    await expect(reopenedCard.getByText(closeDateBefore!)).toBeVisible();
+
+    // 2. Simulate server 500 on /api/deals/*/move -> optimistic drag must roll back and show alert
+    const newCol = page.getByTestId("pipeline-col-New");
+    const propCol = page.getByTestId("pipeline-col-Proposal");
+    const dealToFail = (await newCol.locator("article").first().getAttribute("data-deal-name"))!;
+    const newCountBefore = await page.getByTestId("col-count-New").textContent();
+    const propCountBefore = await page.getByTestId("col-count-Proposal").textContent();
+    const openTotalBefore = await page.getByTestId("pipeline-open-total").textContent();
+
+    await page.route("**/api/deals/*/move", async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Database temporarily busy" }),
+      });
+    });
+
+    await dragCardToTarget(
+      page,
+      newCol.locator("article").first(),
+      propCol.locator("article").first()
+    );
+
+    await expect(page.getByRole("alert")).toContainText("Database temporarily busy");
+    await expect(newCol.locator("article", { hasText: dealToFail })).toBeVisible();
+    await expect(propCol.locator("article", { hasText: dealToFail })).toHaveCount(0);
+    await expect(page.getByTestId("col-count-New")).toHaveText(newCountBefore!);
+    await expect(page.getByTestId("col-count-Proposal")).toHaveText(propCountBefore!);
+    await expect(page.getByTestId("pipeline-open-total")).toHaveText(openTotalBefore!);
+
+    await page.unroute("**/api/deals/*/move");
+  });
 });

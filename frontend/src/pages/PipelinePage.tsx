@@ -5,8 +5,10 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCorners,
+  pointerWithin,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -76,6 +78,18 @@ function parseStageFromColId(dndId: string | number): DealStage | null {
   return DEAL_STAGES.includes(stage) ? stage : null;
 }
 
+const kanbanCollisionDetection: CollisionDetection = (args) => {
+  if (!args.pointerCoordinates) {
+    return closestCorners(args);
+  }
+  const pointerHits = pointerWithin(args);
+  if (pointerHits.length === 0) {
+    return [];
+  }
+  const cardHit = pointerHits.find((hit) => String(hit.id).startsWith("deal-"));
+  return cardHit ? [cardHit] : [pointerHits[0]];
+};
+
 function applyOptimisticStageFields(deal: Deal, nextStage: DealStage): Deal {
   if (deal.stage === nextStage) return deal;
   const nextProb = STAGE_DEFAULT_PROBABILITY[nextStage];
@@ -113,7 +127,7 @@ export function PipelinePage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isCancelled?: () => boolean) => {
     setError(null);
     try {
       const [dealList, orgList, contactList] = await Promise.all([
@@ -121,16 +135,24 @@ export function PipelinePage() {
         crmApi.listOrganizations(),
         crmApi.listContacts(),
       ]);
-      setDealsByStage(groupDealsByStage(dealList));
+      if (isCancelled?.()) return;
+      if (!snapshotRef.current) {
+        setDealsByStage(groupDealsByStage(dealList));
+      }
       setOrganizations(orgList);
       setContacts(contactList);
     } catch (err) {
+      if (isCancelled?.()) return;
       setError(err instanceof Error ? err.message : "Could not load pipeline.");
     }
   }, []);
 
   useEffect(() => {
-    load();
+    let cancelled = false;
+    load(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   function handleDragStart(event: DragStartEvent) {
@@ -159,7 +181,7 @@ export function PipelinePage() {
     let overIndex = 0;
 
     if (colStage) {
-      overIndex = currentMap[colStage].length;
+      overIndex = colStage === "Won" ? 0 : currentMap[colStage].length;
     } else if (overDealId !== null) {
       const overLoc = findDealLocation(currentMap, overDealId);
       if (!overLoc) return;
@@ -237,14 +259,18 @@ export function PipelinePage() {
       const nextSrc = finalMap[activeLoc.stage]
         .filter((d) => d.id !== activeId)
         .map((d, idx) => ({ ...d, position: idx }));
-      const nextDest = [...finalMap[colStage], moved].map((d, idx) => ({
+      const nextDestRaw =
+        colStage === "Won"
+          ? [moved, ...finalMap[colStage]]
+          : [...finalMap[colStage], moved];
+      const nextDest = nextDestRaw.map((d, idx) => ({
         ...d,
         position: idx,
       }));
       finalMap = { ...finalMap, [activeLoc.stage]: nextSrc, [colStage]: nextDest };
       setDealsByStage(finalMap);
       targetStage = colStage;
-      targetIndex = nextDest.length - 1;
+      targetIndex = colStage === "Won" ? 0 : nextDest.length - 1;
     }
 
     if (targetStage === origin.stage && targetIndex === origin.index) {
@@ -270,7 +296,9 @@ export function PipelinePage() {
       title="Pipeline"
       subtitle="Drag cards across stages or reorder within any column."
       error={error}
-      onRetry={load}
+      onRetry={() => {
+        void load();
+      }}
       actions={
         <button
           type="button"
@@ -288,7 +316,7 @@ export function PipelinePage() {
 
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={kanbanCollisionDetection}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}

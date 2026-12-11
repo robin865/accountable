@@ -6,8 +6,15 @@ import userEvent from "@testing-library/user-event";
 import { KpiBentoGrid } from "../components/dashboard/KpiBentoGrid";
 import { FollowUpsTable } from "../components/dashboard/FollowUpsTable";
 import { SalesFunnelCard } from "../components/dashboard/SalesFunnelCard";
+import { WonChartsRow } from "../components/dashboard/WonChartsRow";
 import { PipelineColumn } from "../components/pipeline/PipelineColumn";
-import type { Activity, DashboardKpis, Deal, FunnelStagePoint } from "../types/crm";
+import type {
+  Activity,
+  DashboardKpis,
+  Deal,
+  FunnelStagePoint,
+  MonthlyWonPoint,
+} from "../types/crm";
 
 const kpis: DashboardKpis = {
   open_pipeline_value: 252000,
@@ -108,7 +115,6 @@ describe("Dashboard components", () => {
       expected_revenue: 10000,
       close_date: "2026-11-01",
       position: id - 1,
-      notes: "",
       is_overdue: false,
       created_at: "",
       updated_at: "",
@@ -131,5 +137,16 @@ describe("Dashboard components", () => {
 
     await user.click(screen.getByRole("button", { name: /show fewer won/i }));
     expect(screen.queryByText("Won Deal 5")).not.toBeInTheDocument();
+  });
+
+  it("renders WonChartsRow cleanly when all months have zero won deals", () => {
+    const zeroMonths: MonthlyWonPoint[] = [
+      { month: "2026-01", label: "Jan 2026", deals_won: 0, revenue_won: 0 },
+      { month: "2026-02", label: "Feb 2026", deals_won: 0, revenue_won: 0 },
+    ];
+    render(<WonChartsRow monthlyWon={zeroMonths} />);
+    expect(screen.getByText("Monthly revenue won")).toBeInTheDocument();
+    expect(screen.getByText("Jan – Feb 2026")).toBeInTheDocument();
+    expect(screen.getByText("0 won")).toBeInTheDocument();
   });
 });

@@ -110,3 +110,51 @@ def test_health_endpoint(client):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json() == {"status": "ok"}
+
+
+def test_not_found_and_year_boundary_monthly_won(empty_client):
+    # Missing IDs return 404 cleanly across all resources
+    assert empty_client.get("/api/organizations/99999").status_code == 404
+    assert empty_client.get("/api/contacts/99999").status_code == 404
+    assert empty_client.get("/api/deals/99999").status_code == 404
+    assert empty_client.patch("/api/activities/99999", json={"is_done": True}).status_code == 404
+    assert (
+        empty_client.post(
+            "/api/deals/99999/move", json={"stage": "Won", "position": 0}
+        ).status_code
+        == 404
+    )
+
+    # Year-boundary 12-month won rollup (Mar 2025 .. Feb 2026) excludes Jan 2025
+    org = empty_client.post("/api/organizations", json={"name": "Boundary Co"}).json()
+    for name, close_date, value in [
+        ("Too Old Won", "2025-01-20", 99000),
+        ("Prior Year Dec Won", "2025-12-10", 40000),
+        ("Current Year Feb Won", "2026-02-05", 25000),
+    ]:
+        empty_client.post(
+            "/api/deals",
+            json={
+                "name": name,
+                "organization_id": org["id"],
+                "stage": "Won",
+                "value": value,
+                "close_date": close_date,
+            },
+        )
+
+    from backend.app.db import get_engine
+    from backend.app.services.dashboard import get_dashboard
+
+    with get_engine().connect() as conn:
+        dash = get_dashboard(conn, today_date=date(2026, 2, 15))
+
+    months = [m["month"] for m in dash["monthly_won"]]
+    assert months[0] == "2025-03"
+    assert months[-1] == "2026-02"
+    assert len(months) == 12
+    assert dash["kpis"]["won_deals_12m"] == 2
+    assert dash["kpis"]["won_revenue_12m"] == 65000
+    by_month = {m["month"]: m for m in dash["monthly_won"]}
+    assert by_month["2025-12"]["revenue_won"] == 40000
+    assert by_month["2026-02"]["revenue_won"] == 25000

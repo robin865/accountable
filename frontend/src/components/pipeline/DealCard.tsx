@@ -29,11 +29,7 @@ export function DealCardContent({
         {isOverlay ? (
           <span className="card-title">{deal.name}</span>
         ) : (
-          <Link
-            to={`/deals/${deal.id}`}
-            className="card-title"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
+          <Link to={`/deals/${deal.id}`} className="card-title" draggable={false}>
             {deal.name}
           </Link>
         )}

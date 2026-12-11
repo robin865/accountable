@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OrganizationFormModal } from "../components/forms/OrganizationFormModal";
 import { ContactFormModal } from "../components/forms/ContactFormModal";
 import { DealFormModal } from "../components/forms/DealFormModal";
-import type { Contact, Organization } from "../types/crm";
+import { ActivityFormModal } from "../components/forms/ActivityFormModal";
+import { ActivityTimeline } from "../components/timeline/ActivityTimeline";
+import type { Activity, Contact, Deal, Organization } from "../types/crm";
 
 const sampleOrgs: Organization[] = [
   {
@@ -161,5 +164,145 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         probability: 75,
       })
     );
+  });
+
+  it("validates required description and record link on ActivityFormModal", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const sampleDeals: Deal[] = [
+      {
+        id: 100,
+        name: "Annual Grid Platform",
+        organization_id: 1,
+        organization_name: "Northstar Logistics",
+        contact_id: 10,
+        contact_name: "Elena Vasquez",
+        value: 24000,
+        stage: "Negotiation",
+        probability: 75,
+        expected_revenue: 18000,
+        close_date: "2026-12-20",
+        position: 0,
+        is_overdue: false,
+        created_at: "",
+        updated_at: "",
+      },
+    ];
+
+    render(
+      <ActivityFormModal
+        open={true}
+        contacts={sampleContacts}
+        deals={sampleDeals}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Log activity" }));
+    expect(screen.getByText("Description is required.")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Description"), "  Follow up on MSA  ");
+    await user.click(screen.getByRole("button", { name: "Log activity" }));
+    expect(
+      screen.getByText("Link the activity to a contact, a deal, or both.")
+    ).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.selectOptions(screen.getByLabelText("Deal"), "100");
+    expect(screen.queryByLabelText("Follow-up completed")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Follow-up date"), "2027-01-15");
+    expect(screen.getByLabelText("Follow-up completed")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Log activity" }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "note",
+        description: "Follow up on MSA",
+        contact_id: null,
+        deal_id: 100,
+        follow_up_date: "2027-01-15",
+        is_done: false,
+      })
+    );
+  });
+
+  it("renders user controls vs read-only system entries and empty state in ActivityTimeline", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    const onToggleDone = vi.fn();
+    const items: Activity[] = [
+      {
+        id: 1,
+        type: "call",
+        is_system: false,
+        contact_id: 10,
+        contact_name: "Elena Vasquez",
+        deal_id: null,
+        deal_name: null,
+        description: "Kickoff call",
+        occurred_at: "2026-12-10T10:00:00Z",
+        follow_up_date: "2026-12-15",
+        is_done: false,
+        is_overdue: false,
+        is_due_today: false,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: 2,
+        type: "stage_change",
+        is_system: true,
+        contact_id: null,
+        contact_name: null,
+        deal_id: 100,
+        deal_name: "Annual Grid Platform",
+        description: "Moved from Proposal to Negotiation",
+        occurred_at: "2026-12-09T10:00:00Z",
+        follow_up_date: null,
+        is_done: false,
+        is_overdue: false,
+        is_due_today: false,
+        created_at: "",
+        updated_at: "",
+      },
+    ];
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <ActivityTimeline
+          items={items}
+          onLogNew={vi.fn()}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onToggleDone={onToggleDone}
+        />
+      </MemoryRouter>
+    );
+
+    // Only the 1 user activity should expose Edit, Delete, and Mark-done buttons
+    expect(screen.getAllByRole("button", { name: "Edit activity" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Delete activity" })).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Mark follow-up done" }));
+    expect(onToggleDone).toHaveBeenCalledWith(items[0]);
+    await user.click(screen.getByRole("button", { name: "Edit activity" }));
+    expect(onEdit).toHaveBeenCalledWith(items[0]);
+    await user.click(screen.getByRole("button", { name: "Delete activity" }));
+    expect(onDelete).toHaveBeenCalledWith(items[0]);
+
+    rerender(
+      <MemoryRouter>
+        <ActivityTimeline
+          items={[]}
+          onLogNew={vi.fn()}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onToggleDone={onToggleDone}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText("No activity recorded yet")).toBeInTheDocument();
   });
 });

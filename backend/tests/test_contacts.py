@@ -47,6 +47,25 @@ def test_contact_crud_status_filter_and_optional_org(empty_client):
     deal_after = empty_client.get(f"/api/deals/{deal['id']}").json()
     assert deal_after["contact_id"] is None
 
+    # Link c_dup to an org2 deal, then clear organization_id to None -> deal must unlink too
+    deal2 = empty_client.post(
+        "/api/deals",
+        json={
+            "name": "Org Two Deal",
+            "organization_id": org2["id"],
+            "contact_id": c_dup["id"],
+            "stage": "Proposal",
+            "value": 15000,
+        },
+    ).json()
+    assert deal2["contact_id"] == c_dup["id"]
+
+    upd_none = empty_client.patch(
+        f"/api/contacts/{c_dup['id']}", json={"organization_id": None}
+    )
+    assert upd_none.status_code == 200
+    assert empty_client.get(f"/api/deals/{deal2['id']}").json()["contact_id"] is None
+
 
 def test_contact_delete_unlinks_deals_and_preserves_dual_activities(empty_client):
     org = empty_client.post("/api/organizations", json={"name": "Alpha Co"}).json()
