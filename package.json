@@ -6,7 +6,7 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c cyan,green \"uv run uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000\" \"npm --workspace frontend run dev\"",
+    "dev": "node scripts/run-dev.mjs",
     "seed": "uv run python -m backend.app.seed --reset",
     "test": "node scripts/run-tests.mjs",
     "test:backend": "uv run pytest backend/tests",

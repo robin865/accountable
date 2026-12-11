@@ -9,7 +9,7 @@ Prerequisites: Node.js 24+ (26 LTS recommended) and `uv` (Python 3.12+).
    uv sync
    npm install
    ```
-2. Start the backend API (`http://127.0.0.1:8000`) and frontend (`http://localhost:5173`) together:
+2. Start the backend API (`http://127.0.0.1:8001`, override with `API_PORT`) and frontend (`http://localhost:5173`, bound on all local interfaces for WSL2/Windows browsers) together:
    ```bash
    npm run dev
    ```
