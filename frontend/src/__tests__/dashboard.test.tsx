@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import { DndContext } from "@dnd-kit/core";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KpiBentoGrid } from "../components/dashboard/KpiBentoGrid";
 import { FollowUpsTable } from "../components/dashboard/FollowUpsTable";
 import { SalesFunnelCard } from "../components/dashboard/SalesFunnelCard";
-import type { Activity, DashboardKpis, FunnelStagePoint } from "../types/crm";
+import { PipelineColumn } from "../components/pipeline/PipelineColumn";
+import type { Activity, DashboardKpis, Deal, FunnelStagePoint } from "../types/crm";
 
 const kpis: DashboardKpis = {
   open_pipeline_value: 252000,
@@ -57,8 +59,8 @@ describe("Dashboard components", () => {
     expect(screen.getAllByText("3 overdue")).toHaveLength(2);
   });
 
-  it("renders sales funnel values and links to pipeline", () => {
-    render(
+  it("renders sales funnel values with proportional open-stage widths and links to pipeline", () => {
+    const { container } = render(
       <MemoryRouter>
         <SalesFunnelCard stages={funnel} />
       </MemoryRouter>
@@ -66,6 +68,9 @@ describe("Dashboard components", () => {
     expect(screen.getByText("$66,000")).toBeInTheDocument();
     expect(screen.getByText("$76,000")).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(5);
+
+    const bars = Array.from(container.querySelectorAll<HTMLElement>(".geo-bar"));
+    expect(bars.map((b) => b.style.width)).toEqual(["73%", "84%", "64%", "57%", "100%"]);
   });
 
   it("triggers inline mark done and renders empty state when no follow-ups", async () => {
@@ -86,5 +91,45 @@ describe("Dashboard components", () => {
       </MemoryRouter>
     );
     expect(screen.getByText("All caught up")).toBeInTheDocument();
+  });
+
+  it("collapses earlier Won deals beyond 3 and expands on click", async () => {
+    const user = userEvent.setup();
+    const wonDeals: Deal[] = [1, 2, 3, 4, 5].map((id) => ({
+      id,
+      name: `Won Deal ${id}`,
+      organization_id: 1,
+      organization_name: "Acme",
+      contact_id: null,
+      contact_name: null,
+      value: 10000,
+      stage: "Won",
+      probability: 100,
+      expected_revenue: 10000,
+      close_date: "2026-11-01",
+      position: id - 1,
+      notes: "",
+      is_overdue: false,
+      created_at: "",
+      updated_at: "",
+    }));
+
+    render(
+      <MemoryRouter>
+        <DndContext>
+          <PipelineColumn stage="Won" deals={wonDeals} onAddDeal={vi.fn()} />
+        </DndContext>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("col-count-Won")).toHaveTextContent("5");
+    expect(screen.getByTestId("col-total-Won")).toHaveTextContent("$50,000");
+    expect(screen.queryByText("Won Deal 5")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /\+ 2 earlier won/i }));
+    expect(screen.getByText("Won Deal 5")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /show fewer won/i }));
+    expect(screen.queryByText("Won Deal 5")).not.toBeInTheDocument();
   });
 });

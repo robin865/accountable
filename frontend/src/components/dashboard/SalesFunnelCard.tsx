@@ -7,7 +7,11 @@ interface SalesFunnelCardProps {
 }
 
 export function SalesFunnelCard({ stages }: SalesFunnelCardProps) {
-  const maxVal = Math.max(1, ...stages.map((s) => s.total_value));
+  const openValues = stages
+    .filter((s) => s.stage !== "Won")
+    .map((s) => s.total_value);
+  const maxOpen = Math.max(0, ...openValues);
+  const maxAll = Math.max(1, ...stages.map((s) => s.total_value));
 
   return (
     <div className="panel" aria-label="Sales funnel by stage">
@@ -17,10 +21,18 @@ export function SalesFunnelCard({ stages }: SalesFunnelCardProps) {
       </div>
       <div className="geo-funnel">
         {stages.map((item) => {
-          const pct =
-            item.total_value === 0
-              ? 18
-              : Math.max(24, Math.round((item.total_value / maxVal) * 100));
+          let pct: number;
+          if (item.total_value === 0) {
+            pct = 18;
+          } else if (item.stage === "Won") {
+            pct =
+              maxOpen === 0 || item.total_value >= maxOpen
+                ? 100
+                : Math.max(24, Math.round((item.total_value / maxOpen) * 84));
+          } else {
+            const denom = maxOpen > 0 ? maxOpen : maxAll;
+            pct = Math.max(24, Math.round((item.total_value / denom) * 84));
+          }
           const colors = STAGE_COLORS[item.stage];
           const avgProb =
             item.total_value > 0

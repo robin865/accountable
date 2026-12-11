@@ -2,12 +2,29 @@ import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import {
   Building2,
-  CircleDollarSign,
-  Kanban,
+  DollarSign,
   LayoutDashboard,
   Users,
 } from "lucide-react";
 import { GlobalSearch } from "./GlobalSearch";
+
+function PipelineColumnsIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="5" height="16" rx="1.5" />
+      <rect x="10" y="4" width="5" height="11" rx="1.5" />
+      <rect x="17" y="4" width="4" height="14" rx="1.5" />
+    </svg>
+  );
+}
 
 interface AppShellProps {
   title: string;
@@ -22,8 +39,8 @@ const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/organizations", label: "Organizations", icon: Building2, end: false },
   { to: "/contacts", label: "Contacts", icon: Users, end: false },
-  { to: "/deals", label: "Deals", icon: CircleDollarSign, end: false },
-  { to: "/pipeline", label: "Pipeline", icon: Kanban, end: false },
+  { to: "/deals", label: "Deals", icon: DollarSign, end: false },
+  { to: "/pipeline", label: "Pipeline", icon: PipelineColumnsIcon, end: false },
 ];
 
 export function AppShell({
