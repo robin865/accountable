@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1440, initial-scale=1.0" />
+  <title>Accountable — Pipeline (Command Horizon)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --page: #F0F4F5;
+      --surface: #FFFFFF;
+      --tray: #E6EEF0;
+      --ink: #073B4C;
+      --ink-muted: #4A6B76;
+      --ink-subtle: #6E8B94;
+      --sea-mist: #CDD8DB;
+      --primary: #06D6A0;
+      --primary-text: #048A67;
+      --secondary: #FFC145;
+      --secondary-text: #9A6B00;
+      --tertiary: #F78C6B;
+      --info: #118AB2;
+      --alert: #EF476F;
+      --radius-xl: 16px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--page);
+      color: var(--ink);
+      line-height: 1.4;
+      min-width: 1280px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 212px 1fr;
+      min-height: 100vh;
+    }
+
+    .rail {
+      background: var(--ink);
+      color: var(--sea-mist);
+      padding: 24px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100vh;
+    }
+
+    .rail-brand { padding: 2px 10px 26px; }
+    .rail-brand-title {
+      display: flex; align-items: center; gap: 9px;
+      font-size: 18px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;
+    }
+    .rail-dot { width: 12px; height: 12px; border-radius: 4px; background: var(--primary); }
+    .rail-sub { font-family: var(--font-serif); font-style: italic; font-size: 15px; color: var(--sea-mist); margin-top: 4px; opacity: 0.85; }
+
+    .rail-nav { display: flex; flex-direction: column; gap: 4px; }
+    .rail-link {
+      display: flex; align-items: center; gap: 11px;
+      padding: 10px 12px; border-radius: var(--radius-md);
+      text-decoration: none; color: var(--sea-mist);
+      font-size: 14px; font-weight: 500;
+    }
+    .rail-link:hover { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; }
+    .rail-link.active { background: var(--primary); color: var(--ink); font-weight: 600; }
+    .rail-link svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    .rail-meta {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius-md);
+      padding: 12px; font-size: 12px; color: var(--sea-mist);
+    }
+    .rail-meta strong { display: block; color: #FFFFFF; font-size: 12.5px; margin-bottom: 2px; }
+
+    .workspace {
+      padding: 20px 22px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .header-bar {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+    }
+    .header-bar h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; }
+    .header-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 17px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .search-box { position: relative; width: 310px; }
+    .search-box input {
+      width: 100%; background: var(--surface); border: none; border-radius: var(--radius-md);
+      padding: 10px 62px 10px 36px; font-family: var(--font-sans); font-size: 13.5px; color: var(--ink); outline: none;
+    }
+    .search-box input::placeholder { color: var(--ink-subtle); }
+    .search-box input:focus { box-shadow: 0 0 0 2px var(--primary); }
+    .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink-subtle); }
+    .search-kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--page); color: var(--ink-muted); font-size: 11px; padding: 2px 6px; border-radius: 5px; }
+
+    .btn-primary {
+      background: var(--primary); color: var(--ink); border: none;
+      border-radius: var(--radius-md); padding: 10px 16px;
+      font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Unified Open Pipeline Meter Panel (from Mockup 2) */
+    .meter-panel {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .meter-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .meter-stats {
+      display: flex;
+      align-items: baseline;
+      gap: 28px;
+    }
+
+    .meter-stat-label { font-size: 12px; color: var(--ink-muted); font-weight: 500; margin-right: 8px; }
+    .meter-stat-val { font-size: 20px; font-weight: 600; color: var(--ink); }
+    .meter-stat-val.green { color: var(--primary-text); }
+
+    .meter-bar {
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      gap: 3px;
+      background: var(--page);
+    }
+
+    .meter-seg { height: 100%; border-radius: 999px; }
+
+    .meter-legend {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 999px; }
+
+    /* 6-Column Board (from Mockup 2) */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(172px, 1fr));
+      gap: 10px;
+      align-items: start;
+    }
+
+    .column {
+      background: var(--tray);
+      border-radius: var(--radius-lg);
+      padding: 10px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 600px;
+    }
+
+    .col-top {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 10px 10px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .col-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stage-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .add-stage-btn {
+      width: 22px; height: 22px; border-radius: 6px; border: none;
+      background: var(--page); color: var(--ink);
+      font-size: 15px; line-height: 1; cursor: pointer;
+      display: grid; place-items: center;
+    }
+
+    .col-numbers {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .col-expected { font-size: 11px; color: var(--ink-muted); }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: grab;
+    }
+
+    .card-row1 {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+      line-height: 1.28;
+    }
+
+    .card-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .card-org { font-size: 11.5px; color: var(--ink-muted); }
+
+    .card-row3 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding-top: 2px;
+      font-size: 11px;
+      color: var(--ink-subtle);
+    }
+
+    .prob-tag {
+      background: var(--page);
+      color: var(--ink-muted);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 500;
+    }
+
+    .prob-tag.custom {
+      background: #FFF2CC;
+      color: var(--secondary-text);
+      font-weight: 600;
+    }
+
+    .overdue-tag {
+      background: var(--alert);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+    }
+
+    .won-summary-chip {
+      text-align: center;
+      padding: 9px 6px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: var(--radius-sm);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="rail">
+      <div>
+        <div class="rail-brand">
+          <div class="rail-brand-title"><span class="rail-dot"></span>Accountable</div>
+          <div class="rail-sub">Daily sales desk</div>
+        </div>
+        <nav class="rail-nav" aria-label="Primary">
+          <a class="rail-link" href="04-command-horizon-dashboard.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            Dashboard
+          </a>
+          <a class="rail-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+            Organizations
+          </a>
+          <a class="rail-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+            Contacts
+          </a>
+          <a class="rail-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Deals
+          </a>
+          <a class="rail-link active" href="04-command-horizon-pipeline.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="14" rx="1.5"/></svg>
+            Pipeline
+          </a>
+        </nav>
+      </div>
+      <div class="rail-meta">
+        <strong>Offline SQLite</strong>
+        Dec 11, 2026
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="header-bar">
+        <div>
+          <h1>Pipeline</h1>
+          <div class="header-quote">Drag cards across stages or reorder within any column.</div>
+        </div>
+        <div class="header-actions">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" placeholder="Search orgs, contacts, deals" />
+            <span class="search-kbd mono">Ctrl K</span>
+          </div>
+          <button class="btn-primary" type="button">Add deal</button>
+        </div>
+      </header>
+
+      <section class="meter-panel" aria-label="Open pipeline distribution">
+        <div class="meter-top">
+          <div class="meter-stats">
+            <div><span class="meter-stat-label">Open pipeline</span><span class="meter-stat-val mono">$252,000</span></div>
+            <div><span class="meter-stat-label">Expected revenue</span><span class="meter-stat-val green mono">$95,000</span></div>
+            <div><span class="meter-stat-label">Open deals</span><span class="meter-stat-val mono">13</span></div>
+          </div>
+          <div class="meter-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#06D6A0"></span>New <span class="mono">26%</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background:#FFC145"></span>Qualified <span class="mono">30%</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background:#F78C6B"></span>Proposal <span class="mono">23%</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background:#118AB2"></span>Negotiation <span class="mono">21%</span></span>
+          </div>
+        </div>
+        <div class="meter-bar" role="img" aria-label="Stage share of open pipeline value">
+          <div class="meter-seg" style="width:26.2%;background:#06D6A0"></div>
+          <div class="meter-seg" style="width:30.2%;background:#FFC145"></div>
+          <div class="meter-seg" style="width:23%;background:#F78C6B"></div>
+          <div class="meter-seg" style="width:20.6%;background:#118AB2"></div>
+        </div>
+      </section>
+
+      <section class="board" aria-label="Six stage columns">
+        <!-- New -->
+        <div class="column">
+          <div class="col-top">
+            <div class="col-head-row">
+              <span class="stage-badge"><span class="stage-swatch" style="background:#06D6A0"></span>New <span class="mono" style="color:var(--ink-muted);font-weight:500">4</span></span>
+              <button class="add-stage-btn" type="button" title="Add deal in New">+</button>
+            </div>
+            <div class="col-numbers mono"><span>$66,000</span><span class="col-expected">Exp $6,600</span></div>
+          </div>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Warehouse Telemetry Rollout</a><span class="card-val mono">$24,000</span></div>
+            <div class="card-org">Northstar Logistics</div>
+            <div class="card-row3"><span class="mono">2027-01-18</span><span class="prob-tag mono">10%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Clinic Intake Portal</a><span class="card-val mono">$18,000</span></div>
+            <div class="card-org">Harborview Health</div>
+            <div class="card-row3"><span class="mono">2027-02-04</span><span class="prob-tag mono">10%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Regional POS Expansion</a><span class="card-val mono">$14,000</span></div>
+            <div class="card-org">Meridian Retail</div>
+            <div class="card-row3"><span>No close date</span><span class="prob-tag mono">10%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Fleet Route Pilot</a><span class="card-val mono">$10,000</span></div>
+            <div class="card-org">Clearwater Energy</div>
+            <div class="card-row3"><span class="mono">2027-01-29</span><span class="prob-tag mono">10%</span></div>
+          </article>
+        </div>
+
+        <!-- Qualified -->
+        <div class="column">
+          <div class="col-top">
+            <div class="col-head-row">
+              <span class="stage-badge"><span class="stage-swatch" style="background:#FFC145"></span>Qualified <span class="mono" style="color:var(--ink-muted);font-weight:500">3</span></span>
+              <button class="add-stage-btn" type="button" title="Add deal in Qualified">+</button>
+            </div>
+            <div class="col-numbers mono"><span>$76,000</span><span class="col-expected">Exp $19,000</span></div>
+          </div>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Plant Floor Analytics</a><span class="card-val mono">$32,000</span></div>
+            <div class="card-org">Bramble Manufacturing</div>
+            <div class="card-row3"><span class="mono">2027-01-12</span><span class="prob-tag mono">25%</span></div>
+          </article>
+          <article class="card">
+            <span class="overdue-tag">Overdue</span>
+            <div class="card-row1"><a class="card-title" href="#">Compliance Audit Suite</a><span class="card-val mono">$28,000</span></div>
+            <div class="card-org">Keystone Financial</div>
+            <div class="card-row3"><span class="mono" style="color:var(--alert);font-weight:600">2026-12-03</span><span class="prob-tag mono">25%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Campus Scheduling License</a><span class="card-val mono">$16,000</span></div>
+            <div class="card-org">Crestline Education</div>
+            <div class="card-row3"><span class="mono">2027-01-25</span><span class="prob-tag mono">25%</span></div>
+          </article>
+        </div>
+
+        <!-- Proposal -->
+        <div class="column">
+          <div class="col-top">
+            <div class="col-head-row">
+              <span class="stage-badge"><span class="stage-swatch" style="background:#F78C6B"></span>Proposal <span class="mono" style="color:var(--ink-muted);font-weight:500">3</span></span>
+              <button class="add-stage-btn" type="button" title="Add deal in Proposal">+</button>
+            </div>
+            <div class="col-numbers mono"><span>$58,000</span><span class="col-expected">Exp $30,400</span></div>
+          </div>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Multi-Site ERP Connector</a><span class="card-val mono">$26,000</span></div>
+            <div class="card-org">Alder Software</div>
+            <div class="card-row3"><span class="mono">2026-12-22</span><span class="prob-tag mono">50%</span></div>
+          </article>
+          <article class="card">
+            <span class="overdue-tag">Overdue</span>
+            <div class="card-row1"><a class="card-title" href="#">Cold Chain Sensors</a><span class="card-val mono">$18,000</span></div>
+            <div class="card-org">Northstar Logistics</div>
+            <div class="card-row3"><span class="mono" style="color:var(--alert);font-weight:600">2026-11-28</span><span class="prob-tag mono">50%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Patient Billing Sync</a><span class="card-val mono">$14,000</span></div>
+            <div class="card-org">Harborview Health</div>
+            <div class="card-row3"><span class="mono">2027-01-08</span><span class="prob-tag custom mono">60%</span></div>
+          </article>
+        </div>
+
+        <!-- Negotiation -->
+        <div class="column">
+          <div class="col-top">
+            <div class="col-head-row">
+              <span class="stage-badge"><span class="stage-swatch" style="background:#118AB2"></span>Negotiation <span class="mono" style="color:var(--ink-muted);font-weight:500">3</span></span>
+              <button class="add-stage-btn" type="button" title="Add deal in Negotiation">+</button>
+            </div>
+            <div class="col-numbers mono"><span>$52,000</span><span class="col-expected">Exp $39,000</span></div>
+          </div>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Annual Grid Platform</a><span class="card-val mono">$24,000</span></div>
+            <div class="card-org">Clearwater Energy</div>
+            <div class="card-row3"><span class="mono">2026-12-19</span><span class="prob-tag mono">75%</span></div>
+          </article>
+          <article class="card">
+            <span class="overdue-tag">Overdue</span>
+            <div class="card-row1"><a class="card-title" href="#">Treasury Reporting Renewal</a><span class="card-val mono">$16,000</span></div>
+            <div class="card-org">Keystone Financial</div>
+            <div class="card-row3"><span class="mono" style="color:var(--alert);font-weight:600">2026-12-06</span><span class="prob-tag mono">75%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Store Inventory Upgrade</a><span class="card-val mono">$12,000</span></div>
+            <div class="card-org">Meridian Retail</div>
+            <div class="card-row3"><span class="mono">2026-12-28</span><span class="prob-tag mono">75%</span></div>
+          </article>
+        </div>
+
+        <!-- Won -->
+        <div class="column">
+          <div class="col-top">
+            <div class="col-head-row">
+              <span class="stage-badge"><span class="stage-swatch" style="background:#048A67"></span>Won <span class="mono" style="color:var(--ink-muted);font-weight:500">12</span></span>
+              <button class="add-stage-btn" type="button" title="Add deal in Won">+</button>
+            </div>
+            <div class="col-numbers mono"><span>$318,000</span><span class="col-expected">100%</span></div>
+          </div>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Regional Cold Storage</a><span class="card-val mono">$29,000</span></div>
+            <div class="card-org">Northstar Logistics</div>
+            <div class="card-row3"><span class="mono">2026-12-09</span><span class="prob-tag mono">100%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Core Metering Suite</a><span class="card-val mono">$34,000</span></div>
+            <div class="card-org">Clearwater Energy</div>
+            <div class="card-row3"><span class="mono">2026-11-21</span><span class="prob-tag mono">100%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Quality Control Hub</a><span class="card-val mono">$24,000</span></div>
+            <div class="card-org">Bramble Manufacturing</div>
+            <div class="card-row3"><span class="mono">2026-11-08</span><span class="prob-tag mono">100%</span></div>
+          </article>
+          <div class="won-summary-chip mono">+ 9 earlier won ($231,000)</div>
+        </div>
+
+        <!-- Lost -->
+        <div class="column">
+          <div class="col-top">
+            <div class="col-head-row">
+              <span class="stage-badge"><span class="stage-swatch" style="background:#EF476F"></span>Lost <span class="mono" style="color:var(--ink-muted);font-weight:500">3</span></span>
+              <button class="add-stage-btn" type="button" title="Add deal in Lost">+</button>
+            </div>
+            <div class="col-numbers mono"><span>$51,000</span><span class="col-expected">Exp $0</span></div>
+          </div>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Legacy Freight Bridge</a><span class="card-val mono">$21,000</span></div>
+            <div class="card-org">Northstar Logistics</div>
+            <div class="card-row3"><span class="mono">2026-10-14</span><span class="prob-tag mono">0%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Branch Portal Redesign</a><span class="card-val mono">$18,000</span></div>
+            <div class="card-org">Keystone Financial</div>
+            <div class="card-row3"><span class="mono">2026-11-05</span><span class="prob-tag mono">0%</span></div>
+          </article>
+          <article class="card">
+            <div class="card-row1"><a class="card-title" href="#">Clinic Kiosk Trial</a><span class="card-val mono">$12,000</span></div>
+            <div class="card-org">Harborview Health</div>
+            <div class="card-row3"><span class="mono">2026-09-22</span><span class="prob-tag mono">0%</span></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

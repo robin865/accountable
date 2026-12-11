@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1440, initial-scale=1.0" />
+  <title>Accountable — Dashboard (Horizon Topbar)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --page: #F0F4F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F5F8F9;
+      --ink: #073B4C;
+      --ink-muted: #4A6B76;
+      --ink-subtle: #6E8B94;
+      --primary: #06D6A0;
+      --primary-text: #048A67;
+      --secondary: #FFC145;
+      --secondary-text: #9A6B00;
+      --tertiary: #F78C6B;
+      --info: #118AB2;
+      --alert: #EF476F;
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--page);
+      color: var(--ink);
+      line-height: 1.44;
+      min-width: 1280px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Floating Rounded Top Navigation Bar — no top-of-page hairline border */
+    .topnav {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      padding: 10px 14px 10px 20px;
+      display: grid;
+      grid-template-columns: 220px 1fr 330px;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .brand-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .nav-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      text-decoration: none;
+      color: var(--ink-muted);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-pill:hover { background: var(--page); color: var(--ink); }
+    .nav-pill.active { background: var(--primary); color: var(--ink); font-weight: 600; }
+
+    .search-pill {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-pill input {
+      width: 100%;
+      background: var(--page);
+      border: none;
+      border-radius: 999px;
+      padding: 9px 52px 9px 36px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .search-pill input::placeholder { color: var(--ink-subtle); }
+    .search-pill input:focus { box-shadow: 0 0 0 2px var(--primary); background: var(--surface); }
+
+    .search-pill svg {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      width: 15px; height: 15px; color: var(--ink-subtle);
+    }
+
+    .search-kbd {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: var(--surface); color: var(--ink-muted);
+      font-size: 11px; padding: 2px 6px; border-radius: 6px;
+    }
+
+    /* Page Intro Row */
+    .intro-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 4px 4px 0;
+    }
+
+    .intro-row h1 {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .intro-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 18px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .intro-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--ink);
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Showcase Row: Left Geometric Funnel + Right 2x2 KPI Bento */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      padding: 24px 26px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .panel-head h2 { font-size: 16.5px; font-weight: 600; letter-spacing: -0.01em; }
+    .panel-meta { font-size: 13px; color: var(--ink-muted); }
+
+    /* Centered Geometric Funnel */
+    .geo-funnel {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .geo-row {
+      display: grid;
+      grid-template-columns: 108px 1fr 122px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .geo-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .geo-sub {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    .geo-center {
+      display: flex;
+      justify-content: center;
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .geo-bar {
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .geo-right {
+      text-align: right;
+    }
+
+    .geo-val { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .geo-exp { font-size: 11.5px; color: var(--ink-muted); }
+
+    /* 2x2 Bento KPI Grid */
+    .bento-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .bento-tile {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .bento-tile.emphasis {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .bento-tile.emphasis .bento-label { color: #CDD8DB; }
+    .bento-tile.emphasis .bento-num { color: var(--primary); }
+    .bento-tile.emphasis .bento-foot { color: #CDD8DB; }
+
+    .bento-label { font-size: 13.5px; color: var(--ink-muted); font-weight: 500; }
+    .bento-num { font-size: 32px; font-weight: 600; letter-spacing: -0.03em; margin: 10px 0 6px; }
+    .bento-foot { font-size: 13px; color: var(--ink-muted); display: flex; align-items: center; gap: 8px; }
+
+    .pill {
+      display: inline-flex; align-items: center; padding: 3px 9px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .pill-alert { background: var(--alert); color: #FFFFFF; }
+    .pill-marigold { background: var(--secondary); color: var(--ink); }
+    .pill-primary { background: var(--primary); color: var(--ink); }
+    .pill-info { background: var(--info); color: #FFFFFF; }
+    .pill-neutral { background: #E6EEF0; color: var(--ink); }
+    .pill-system { background: var(--page); color: var(--ink-muted); font-weight: 500; }
+
+    /* Equal 6:6 Charts Row */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .chart-svg { width: 100%; height: 220px; display: block; }
+
+    /* Bottom 7:5 Operations Row */
+    .ops-row {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 20px;
+    }
+
+    .task-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 8px;
+    }
+
+    .task-table th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 0 12px 4px;
+    }
+
+    .task-table tbody tr {
+      background: var(--surface-soft);
+      transition: opacity 0.2s ease;
+    }
+
+    .task-table tbody tr.done {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .task-table td {
+      padding: 11px 12px;
+      font-size: 13.5px;
+      vertical-align: middle;
+    }
+
+    .task-table td:first-child { border-radius: 10px 0 0 10px; width: 42px; }
+    .task-table td:last-child { border-radius: 0 10px 10px 0; text-align: right; white-space: nowrap; }
+
+    .done-btn {
+      width: 20px; height: 20px; border-radius: 6px; border: none;
+      background: var(--surface); box-shadow: inset 0 0 0 1.5px #B3C5CC;
+      cursor: pointer; display: grid; place-items: center; color: var(--ink);
+    }
+    tr.done .done-btn { background: var(--primary); box-shadow: none; }
+
+    .record-link { color: var(--info); text-decoration: none; font-weight: 500; font-size: 13px; }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tl-row {
+      display: grid;
+      grid-template-columns: 84px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+    }
+
+    .tl-desc { font-size: 13px; color: var(--ink); }
+    .tl-sub { font-size: 12px; color: var(--ink-muted); margin-top: 1px; }
+    .tl-time { font-size: 11.5px; color: var(--ink-subtle); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="topnav" aria-label="Primary">
+      <a class="brand" href="03-horizon-topbar-dashboard.html">
+        <span class="brand-badge">A</span>
+        <span class="brand-title">Accountable</span>
+      </a>
+      <div class="nav-pills">
+        <a class="nav-pill active" href="03-horizon-topbar-dashboard.html">Dashboard</a>
+        <a class="nav-pill" href="#">Organizations</a>
+        <a class="nav-pill" href="#">Contacts</a>
+        <a class="nav-pill" href="#">Deals</a>
+        <a class="nav-pill" href="03-horizon-topbar-pipeline.html">Pipeline</a>
+      </div>
+      <div class="search-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search orgs, contacts, deals" />
+        <span class="search-kbd mono">Ctrl K</span>
+      </div>
+    </nav>
+
+    <header class="intro-row">
+      <div>
+        <h1>Dashboard</h1>
+        <div class="intro-quote">Pipeline standing and monthly revenue through December 11, 2026.</div>
+      </div>
+      <div class="intro-actions">
+        <a class="btn-secondary" href="03-horizon-topbar-pipeline.html">Open pipeline</a>
+        <button class="btn-primary" type="button">Add deal</button>
+      </div>
+    </header>
+
+    <!-- Showcase Row: Funnel Visual + 2x2 KPI Bento -->
+    <section class="showcase-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Sales funnel by stage</h2>
+          <span class="panel-meta">Current value snapshot</span>
+        </div>
+        <div class="geo-funnel">
+          <div class="geo-row">
+            <div class="geo-label">New<span class="geo-sub mono">4 deals</span></div>
+            <div class="geo-center">
+              <div class="geo-bar mono" style="width:74%;background:#06D6A0;color:#073B4C">$66,000</div>
+            </div>
+            <div class="geo-right"><div class="geo-val mono">$6,600</div><div class="geo-exp">Expected (10%)</div></div>
+          </div>
+          <div class="geo-row">
+            <div class="geo-label">Qualified<span class="geo-sub mono">3 deals</span></div>
+            <div class="geo-center">
+              <div class="geo-bar mono" style="width:84%;background:#FFC145;color:#073B4C">$76,000</div>
+            </div>
+            <div class="geo-right"><div class="geo-val mono">$19,000</div><div class="geo-exp">Expected (25%)</div></div>
+          </div>
+          <div class="geo-row">
+            <div class="geo-label">Proposal<span class="geo-sub mono">3 deals</span></div>
+            <div class="geo-center">
+              <div class="geo-bar mono" style="width:66%;background:#F78C6B;color:#073B4C">$58,000</div>
+            </div>
+            <div class="geo-right"><div class="geo-val mono">$30,400</div><div class="geo-exp">Expected (~52%)</div></div>
+          </div>
+          <div class="geo-row">
+            <div class="geo-label">Negotiation<span class="geo-sub mono">3 deals</span></div>
+            <div class="geo-center">
+              <div class="geo-bar mono" style="width:58%;background:#118AB2;color:#FFFFFF">$52,000</div>
+            </div>
+            <div class="geo-right"><div class="geo-val mono">$39,000</div><div class="geo-exp">Expected (75%)</div></div>
+          </div>
+          <div class="geo-row">
+            <div class="geo-label">Won (12 mo)<span class="geo-sub mono">12 deals</span></div>
+            <div class="geo-center">
+              <div class="geo-bar mono" style="width:100%;background:#048A67;color:#FFFFFF">$318,000</div>
+            </div>
+            <div class="geo-right"><div class="geo-val mono">$318,000</div><div class="geo-exp">Closed won</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-kpis" aria-label="Key figures">
+        <div class="bento-tile emphasis">
+          <div class="bento-label">Expected open revenue</div>
+          <div class="bento-num mono">$95,000</div>
+          <div class="bento-foot">Weighted across <span class="mono">13</span> open deals</div>
+        </div>
+        <div class="bento-tile">
+          <div class="bento-label">Open pipeline value</div>
+          <div class="bento-num mono">$252,000</div>
+          <div class="bento-foot"><span class="pill pill-alert mono">3 overdue</span></div>
+        </div>
+        <div class="bento-tile">
+          <div class="bento-label">Won revenue (12 months)</div>
+          <div class="bento-num mono">$318,000</div>
+          <div class="bento-foot"><span class="mono">12</span> deals won</div>
+        </div>
+        <div class="bento-tile">
+          <div class="bento-label">Open follow-ups</div>
+          <div class="bento-num mono" id="bentoOpen">7</div>
+          <div class="bento-foot"><span class="pill pill-alert mono" id="bentoOverdue">3 overdue</span><span>1 due today</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Equal 6:6 Trend Charts -->
+    <section class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Monthly revenue won</h2>
+          <span class="panel-meta mono">Jan – Dec 2026</span>
+        </div>
+        <svg class="chart-svg" viewBox="0 0 600 220" role="img" aria-label="Monthly revenue won line chart">
+          <g stroke="#E6EEF0" stroke-width="1">
+            <line x1="54" y1="24" x2="584" y2="24" />
+            <line x1="54" y1="75" x2="584" y2="75" />
+            <line x1="54" y1="126" x2="584" y2="126" />
+            <line x1="54" y1="177" x2="584" y2="177" />
+          </g>
+          <g fill="#6E8B94" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="end">
+            <text x="46" y="28">$60k</text>
+            <text x="46" y="79">$40k</text>
+            <text x="46" y="130">$20k</text>
+            <text x="46" y="181">$0</text>
+          </g>
+          <polyline
+            fill="none"
+            stroke="#06D6A0"
+            stroke-width="3"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            points="72,120.9 117,177 162,97.9 207,177 252,54.6 297,128.6 342,177 387,90.3 432,44.4 477,113.3 522,29.1 567,103"
+          />
+          <g fill="#FFFFFF" stroke="#048A67" stroke-width="2.5">
+            <circle cx="72" cy="120.9" r="4.5" />
+            <circle cx="117" cy="177" r="3.5" />
+            <circle cx="162" cy="97.9" r="4.5" />
+            <circle cx="207" cy="177" r="3.5" />
+            <circle cx="252" cy="54.6" r="4.5" />
+            <circle cx="297" cy="128.6" r="4.5" />
+            <circle cx="342" cy="177" r="3.5" />
+            <circle cx="387" cy="90.3" r="4.5" />
+            <circle cx="432" cy="44.4" r="4.5" />
+            <circle cx="477" cy="113.3" r="4.5" />
+            <circle cx="522" cy="29.1" r="5.5" fill="#06D6A0" />
+            <circle cx="567" cy="103" r="4.5" />
+          </g>
+          <text x="522" y="16" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#048A67" text-anchor="middle">$58,000</text>
+          <g fill="#4A6B76" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">
+            <text x="72" y="203">Jan</text><text x="117" y="203">Feb</text><text x="162" y="203">Mar</text>
+            <text x="207" y="203">Apr</text><text x="252" y="203">May</text><text x="297" y="203">Jun</text>
+            <text x="342" y="203">Jul</text><text x="387" y="203">Aug</text><text x="432" y="203">Sep</text>
+            <text x="477" y="203">Oct</text><text x="522" y="203">Nov</text><text x="567" y="203">Dec</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Deals won by month</h2>
+          <span class="panel-meta mono">12 won</span>
+        </div>
+        <svg class="chart-svg" viewBox="0 0 600 220" role="img" aria-label="Deals won by month bar chart">
+          <g stroke="#E6EEF0" stroke-width="1">
+            <line x1="36" y1="35" x2="584" y2="35" />
+            <line x1="36" y1="106" x2="584" y2="106" />
+            <line x1="36" y1="177" x2="584" y2="177" />
+          </g>
+          <g fill="#6E8B94" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="end">
+            <text x="28" y="39">2</text>
+            <text x="28" y="110">1</text>
+            <text x="28" y="181">0</text>
+          </g>
+          <g fill="#FFC145">
+            <rect x="58" y="106" width="24" height="71" rx="6" />
+            <rect x="148" y="106" width="24" height="71" rx="6" />
+            <rect x="238" y="35" width="24" height="142" rx="6" />
+            <rect x="283" y="106" width="24" height="71" rx="6" />
+            <rect x="373" y="106" width="24" height="71" rx="6" />
+            <rect x="418" y="35" width="24" height="142" rx="6" />
+            <rect x="463" y="106" width="24" height="71" rx="6" />
+            <rect x="508" y="35" width="24" height="142" rx="6" />
+            <rect x="553" y="106" width="24" height="71" rx="6" />
+          </g>
+          <g fill="#D7E2E5">
+            <rect x="103" y="173" width="24" height="4" rx="2" />
+            <rect x="193" y="173" width="24" height="4" rx="2" />
+            <rect x="328" y="173" width="24" height="4" rx="2" />
+          </g>
+          <g fill="#4A6B76" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">
+            <text x="70" y="203">Jan</text><text x="115" y="203">Feb</text><text x="160" y="203">Mar</text>
+            <text x="205" y="203">Apr</text><text x="250" y="203">May</text><text x="295" y="203">Jun</text>
+            <text x="340" y="203">Jul</text><text x="385" y="203">Aug</text><text x="430" y="203">Sep</text>
+            <text x="475" y="203">Oct</text><text x="520" y="203">Nov</text><text x="565" y="203">Dec</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Bottom 7:5 Operations Row -->
+    <section class="ops-row">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Open follow-ups</h2>
+          <span class="panel-meta">Mark done inline</span>
+        </div>
+        <table class="task-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Follow-up</th>
+              <th>Linked record</th>
+              <th style="text-align:right">Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-overdue="true">
+              <td><button class="done-btn" type="button" aria-label="Mark done"></button></td>
+              <td>Send revised redlines to legal counsel</td>
+              <td><a class="record-link" href="#">Treasury Reporting Renewal</a></td>
+              <td><span class="pill pill-alert mono">2026-12-04</span></td>
+            </tr>
+            <tr data-overdue="true">
+              <td><button class="done-btn" type="button" aria-label="Mark done"></button></td>
+              <td>Confirm sensor mounting specs with warehouse lead</td>
+              <td><a class="record-link" href="#">Cold Chain Sensors</a></td>
+              <td><span class="pill pill-alert mono">2026-12-07</span></td>
+            </tr>
+            <tr data-overdue="true">
+              <td><button class="done-btn" type="button" aria-label="Mark done"></button></td>
+              <td>Share SOC 2 summary with Marcus Chen</td>
+              <td><a class="record-link" href="#">Compliance Audit Suite</a></td>
+              <td><span class="pill pill-alert mono">2026-12-09</span></td>
+            </tr>
+            <tr>
+              <td><button class="done-btn" type="button" aria-label="Mark done"></button></td>
+              <td>Walk through final pricing sheet before signature</td>
+              <td><a class="record-link" href="#">Annual Grid Platform</a></td>
+              <td><span class="pill pill-marigold">Due today</span></td>
+            </tr>
+            <tr>
+              <td><button class="done-btn" type="button" aria-label="Mark done"></button></td>
+              <td>Schedule technical demo with ERP engineering team</td>
+              <td><a class="record-link" href="#">Multi-Site ERP Connector</a></td>
+              <td><span class="mono" style="color:var(--ink-muted)">2026-12-14</span></td>
+            </tr>
+            <tr>
+              <td><button class="done-btn" type="button" aria-label="Mark done"></button></td>
+              <td>Follow up on Q1 budget approval timeline</td>
+              <td><a class="record-link" href="#">Priya Nair</a></td>
+              <td><span class="mono" style="color:var(--ink-muted)">2026-12-17</span></td>
+            </tr>
+            <tr>
+              <td><button class="done-btn" type="button" aria-label="Mark done"></button></td>
+              <td>Check in after board meeting on pilot rollout</td>
+              <td><a class="record-link" href="#">Campus Scheduling License</a></td>
+              <td><span class="mono" style="color:var(--ink-muted)">2026-12-21</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Recent activity</h2>
+          <span class="panel-meta mono">Latest 10</span>
+        </div>
+        <div class="timeline">
+          <div class="tl-row"><div><span class="pill pill-system">Stage</span></div><div><div class="tl-desc">Moved from Proposal to Negotiation</div><div class="tl-sub">Annual Grid Platform</div></div><div class="tl-time mono">10:42</div></div>
+          <div class="tl-row"><div><span class="pill pill-primary">Call</span></div><div><div class="tl-desc">Reviewed billing export fields with clinic ops</div><div class="tl-sub">Patient Billing Sync</div></div><div class="tl-time mono">09:15</div></div>
+          <div class="tl-row"><div><span class="pill pill-info">Email</span></div><div><div class="tl-desc">Sent updated two-year quote ($26,000)</div><div class="tl-sub">Multi-Site ERP Connector</div></div><div class="tl-time mono">Dec 10</div></div>
+          <div class="tl-row"><div><span class="pill pill-system">Stage</span></div><div><div class="tl-desc">Moved from Negotiation to Won</div><div class="tl-sub">Regional Cold Storage ($29,000)</div></div><div class="tl-time mono">Dec 09</div></div>
+          <div class="tl-row"><div><span class="pill pill-neutral">Note</span></div><div><div class="tl-desc">Procurement prefers annual billing starting January</div><div class="tl-sub">Elena Vasquez</div></div><div class="tl-time mono">Dec 09</div></div>
+          <div class="tl-row"><div><span class="pill pill-primary">Call</span></div><div><div class="tl-desc">Discovery call on 14-store inventory rollout</div><div class="tl-sub">Store Inventory Upgrade</div></div><div class="tl-time mono">Dec 08</div></div>
+          <div class="tl-row"><div><span class="pill pill-system">Stage</span></div><div><div class="tl-desc">Moved from Qualified to Proposal</div><div class="tl-sub">Multi-Site ERP Connector</div></div><div class="tl-time mono">Dec 07</div></div>
+          <div class="tl-row"><div><span class="pill pill-info">Email</span></div><div><div class="tl-desc">Shared implementation timeline and checklist</div><div class="tl-sub">David Okafor</div></div><div class="tl-time mono">Dec 06</div></div>
+          <div class="tl-row"><div><span class="pill pill-neutral">Note</span></div><div><div class="tl-desc">Requested custom 60% probability until IT sign-off</div><div class="tl-sub">Patient Billing Sync</div></div><div class="tl-time mono">Dec 05</div></div>
+          <div class="tl-row"><div><span class="pill pill-primary">Call</span></div><div><div class="tl-desc">Introductory call with IT director on scheduling</div><div class="tl-sub">Campus Scheduling License</div></div><div class="tl-time mono">Dec 04</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const bentoOpen = document.getElementById('bentoOpen');
+    const bentoOverdue = document.getElementById('bentoOverdue');
+    document.querySelectorAll('.done-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tr = btn.closest('tr');
+        tr.classList.toggle('done');
+        btn.innerHTML = tr.classList.contains('done') ? '&#10003;' : '';
+        const rem = document.querySelectorAll('.task-table tbody tr:not(.done)').length;
+        const ov = document.querySelectorAll('.task-table tbody tr[data-overdue="true"]:not(.done)').length;
+        bentoOpen.textContent = String(rem);
+        bentoOverdue.textContent = ov + ' overdue';
+        bentoOverdue.style.display = ov > 0 ? 'inline-flex' : 'none';
+      });
+    });
+  </script>
+</body>
+</html>
