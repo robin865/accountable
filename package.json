@@ -1,0 +1,20 @@
+{
+  "name": "accountable",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,green \"uv run uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000\" \"npm --workspace frontend run dev\"",
+    "seed": "uv run python -m backend.app.seed --reset",
+    "test": "node scripts/run-tests.mjs",
+    "test:backend": "uv run pytest backend/tests",
+    "test:frontend": "npm --workspace frontend run test",
+    "test:e2e": "npx playwright test --config=e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "concurrently": "^9.1.2"
+  }
+}

@@ -1,0 +1,332 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCorners,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { crmApi } from "../api/crm";
+import type { Contact, Deal, DealStage, Organization } from "../types/crm";
+import {
+  DEAL_STAGES,
+  STAGE_DEFAULT_PROBABILITY,
+  calcExpectedRevenue,
+  isOpenDealOverdue,
+  localTodayIso,
+} from "../utils/format";
+import { AppShell } from "../components/layout/AppShell";
+import { PipelineMeterBar } from "../components/pipeline/PipelineMeterBar";
+import { PipelineColumn } from "../components/pipeline/PipelineColumn";
+import { DealCardContent } from "../components/pipeline/DealCard";
+import { DealFormModal } from "../components/forms/DealFormModal";
+
+type StageMap = Record<DealStage, Deal[]>;
+
+function emptyStageMap(): StageMap {
+  return {
+    New: [],
+    Qualified: [],
+    Proposal: [],
+    Negotiation: [],
+    Won: [],
+    Lost: [],
+  };
+}
+
+function groupDealsByStage(deals: Deal[]): StageMap {
+  const map = emptyStageMap();
+  for (const d of deals) {
+    map[d.stage].push(d);
+  }
+  for (const stage of DEAL_STAGES) {
+    map[stage].sort((a, b) => a.position - b.position || a.id - b.id);
+  }
+  return map;
+}
+
+function findDealLocation(
+  map: StageMap,
+  dealId: number
+): { stage: DealStage; index: number } | null {
+  for (const stage of DEAL_STAGES) {
+    const idx = map[stage].findIndex((d) => d.id === dealId);
+    if (idx !== -1) return { stage, index: idx };
+  }
+  return null;
+}
+
+function parseDealId(dndId: string | number): number | null {
+  const s = String(dndId);
+  if (!s.startsWith("deal-")) return null;
+  const num = Number(s.slice(5));
+  return Number.isNaN(num) ? null : num;
+}
+
+function parseStageFromColId(dndId: string | number): DealStage | null {
+  const s = String(dndId);
+  if (!s.startsWith("col-")) return null;
+  const stage = s.slice(4) as DealStage;
+  return DEAL_STAGES.includes(stage) ? stage : null;
+}
+
+function applyOptimisticStageFields(deal: Deal, nextStage: DealStage): Deal {
+  if (deal.stage === nextStage) return deal;
+  const nextProb = STAGE_DEFAULT_PROBABILITY[nextStage];
+  const nextClose =
+    nextStage === "Won" || nextStage === "Lost"
+      ? localTodayIso()
+      : deal.close_date;
+  return {
+    ...deal,
+    stage: nextStage,
+    probability: nextProb,
+    expected_revenue: calcExpectedRevenue(deal.value, nextProb),
+    close_date: nextClose,
+    is_overdue: isOpenDealOverdue(nextStage, nextClose),
+  };
+}
+
+export function PipelinePage() {
+  const [dealsByStage, setDealsByStage] = useState<StageMap>(emptyStageMap);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [addStage, setAddStage] = useState<DealStage>("New");
+
+  const snapshotRef = useRef<StageMap | null>(null);
+  const originRef = useRef<{ stage: DealStage; index: number } | null>(null);
+  const latestMapRef = useRef<StageMap>(dealsByStage);
+  latestMapRef.current = dealsByStage;
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [dealList, orgList, contactList] = await Promise.all([
+        crmApi.listDeals(),
+        crmApi.listOrganizations(),
+        crmApi.listContacts(),
+      ]);
+      setDealsByStage(groupDealsByStage(dealList));
+      setOrganizations(orgList);
+      setContacts(contactList);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load pipeline.");
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  function handleDragStart(event: DragStartEvent) {
+    const dealId = parseDealId(event.active.id);
+    if (dealId === null) return;
+    const loc = findDealLocation(latestMapRef.current, dealId);
+    if (!loc) return;
+    snapshotRef.current = latestMapRef.current;
+    originRef.current = loc;
+    setActiveDeal(latestMapRef.current[loc.stage][loc.index]);
+  }
+
+  function handleDragOver(event: DragOverEvent) {
+    const { active, over } = event;
+    if (!over) return;
+    const activeId = parseDealId(active.id);
+    if (activeId === null) return;
+
+    const currentMap = latestMapRef.current;
+    const activeLoc = findDealLocation(currentMap, activeId);
+    if (!activeLoc) return;
+
+    const colStage = parseStageFromColId(over.id);
+    const overDealId = parseDealId(over.id);
+    let overStage: DealStage | null = colStage;
+    let overIndex = 0;
+
+    if (colStage) {
+      overIndex = currentMap[colStage].length;
+    } else if (overDealId !== null) {
+      const overLoc = findDealLocation(currentMap, overDealId);
+      if (!overLoc) return;
+      overStage = overLoc.stage;
+      overIndex = overLoc.index;
+    }
+
+    if (!overStage || activeLoc.stage === overStage) return;
+
+    setDealsByStage((prev) => {
+      const srcLoc = findDealLocation(prev, activeId);
+      if (!srcLoc || srcLoc.stage === overStage) return prev;
+      const moved = applyOptimisticStageFields(
+        prev[srcLoc.stage][srcLoc.index],
+        overStage!
+      );
+      const nextSrc = prev[srcLoc.stage].filter((d) => d.id !== activeId);
+      const nextDest = [...prev[overStage!]];
+      const clampedIdx = Math.max(0, Math.min(overIndex, nextDest.length));
+      nextDest.splice(clampedIdx, 0, moved);
+      return {
+        ...prev,
+        [srcLoc.stage]: nextSrc.map((d, idx) => ({ ...d, position: idx })),
+        [overStage!]: nextDest.map((d, idx) => ({ ...d, position: idx })),
+      };
+    });
+  }
+
+  async function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    setActiveDeal(null);
+
+    const activeId = parseDealId(active.id);
+    const snapshot = snapshotRef.current;
+    const origin = originRef.current;
+    snapshotRef.current = null;
+    originRef.current = null;
+
+    if (activeId === null || !snapshot || !origin) return;
+    if (!over) {
+      setDealsByStage(snapshot);
+      return;
+    }
+
+    let finalMap = latestMapRef.current;
+    const activeLoc = findDealLocation(finalMap, activeId);
+    if (!activeLoc) {
+      setDealsByStage(snapshot);
+      return;
+    }
+
+    const overDealId = parseDealId(over.id);
+    const colStage = parseStageFromColId(over.id);
+    let targetStage = activeLoc.stage;
+    let targetIndex = activeLoc.index;
+
+    if (overDealId !== null) {
+      const overLoc = findDealLocation(finalMap, overDealId);
+      if (overLoc && overLoc.stage === activeLoc.stage && overLoc.index !== activeLoc.index) {
+        const reordered = arrayMove(
+          finalMap[activeLoc.stage],
+          activeLoc.index,
+          overLoc.index
+        ).map((d, idx) => ({ ...d, position: idx }));
+        finalMap = { ...finalMap, [activeLoc.stage]: reordered };
+        setDealsByStage(finalMap);
+        targetStage = activeLoc.stage;
+        targetIndex = overLoc.index;
+      }
+    } else if (colStage && colStage !== activeLoc.stage) {
+      const moved = applyOptimisticStageFields(
+        finalMap[activeLoc.stage][activeLoc.index],
+        colStage
+      );
+      const nextSrc = finalMap[activeLoc.stage]
+        .filter((d) => d.id !== activeId)
+        .map((d, idx) => ({ ...d, position: idx }));
+      const nextDest = [...finalMap[colStage], moved].map((d, idx) => ({
+        ...d,
+        position: idx,
+      }));
+      finalMap = { ...finalMap, [activeLoc.stage]: nextSrc, [colStage]: nextDest };
+      setDealsByStage(finalMap);
+      targetStage = colStage;
+      targetIndex = nextDest.length - 1;
+    }
+
+    if (targetStage === origin.stage && targetIndex === origin.index) {
+      return;
+    }
+
+    try {
+      await crmApi.moveDeal(activeId, targetStage, targetIndex);
+      const refreshed = await crmApi.listDeals();
+      setDealsByStage(groupDealsByStage(refreshed));
+    } catch (err) {
+      setDealsByStage(snapshot);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not move deal. Changes were reverted."
+      );
+    }
+  }
+
+  return (
+    <AppShell
+      title="Pipeline"
+      subtitle="Drag cards across stages or reorder within any column."
+      error={error}
+      onRetry={load}
+      actions={
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => {
+            setAddStage("New");
+            setAddOpen(true);
+          }}
+        >
+          Add deal
+        </button>
+      }
+    >
+      <PipelineMeterBar dealsByStage={dealsByStage} />
+
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+      >
+        <section className="pipeline-board" aria-label="Six stage columns">
+          {DEAL_STAGES.map((stage) => (
+            <PipelineColumn
+              key={stage}
+              stage={stage}
+              deals={dealsByStage[stage]}
+              onAddDeal={(chosen) => {
+                setAddStage(chosen);
+                setAddOpen(true);
+              }}
+            />
+          ))}
+        </section>
+
+        <DragOverlay>
+          {activeDeal ? (
+            <article className="deal-card overlay">
+              <DealCardContent deal={activeDeal} isOverlay />
+            </article>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+
+      <DealFormModal
+        open={addOpen}
+        defaultStage={addStage}
+        organizations={organizations}
+        contacts={contacts}
+        onClose={() => setAddOpen(false)}
+        onSave={async (payload) => {
+          await crmApi.createDeal(payload);
+          await load();
+        }}
+      />
+    </AppShell>
+  );
+}

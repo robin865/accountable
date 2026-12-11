@@ -124,50 +124,50 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 
 ### Phase checklist
 
-- [ ] **Phase 1**: Repository scaffolding and toolchain wiring (`spec.md` §1, §2, §5.1)
-- [ ] **Phase 2**: Database schema, domain services, and seed data (`spec.md` §3.1, §3.2, §7)
-- [ ] **Phase 3**: REST API routers and backend `pytest` suite (`spec.md` §4.1–§4.5, §8.1)
-- [ ] **Phase 4**: Brand design system and Mockup 4 application shell (`spec.md` §5.1–§5.4, §6.1, §6.7)
-- [ ] **Phase 5**: Dashboard following Mockup 4 (`spec.md` §4.1, §5.3, §6.2)
-- [ ] **Phase 6**: Organizations, Contacts, Deals, and timelines (`spec.md` §3.2, §4.2–§4.5, §6.3–§6.5, §6.7)
-- [ ] **Phase 7**: Six-column Pipeline board following Mockup 4 (`spec.md` §3.2, §4.4, §5.3, §6.6)
-- [ ] **Phase 8**: Vitest, Playwright E2E suite, and manual browser walkthrough (`spec.md` §8.2–§8.4, §9)
+- [x] **Phase 1**: Repository scaffolding and toolchain wiring (`spec.md` §1, §2, §5.1)
+- [x] **Phase 2**: Database schema, domain services, and seed data (`spec.md` §3.1, §3.2, §7)
+- [x] **Phase 3**: REST API routers and backend `pytest` suite (`spec.md` §4.1–§4.5, §8.1)
+- [x] **Phase 4**: Brand design system and Mockup 4 application shell (`spec.md` §5.1–§5.4, §6.1, §6.7)
+- [x] **Phase 5**: Dashboard following Mockup 4 (`spec.md` §4.1, §5.3, §6.2)
+- [x] **Phase 6**: Organizations, Contacts, Deals, and timelines (`spec.md` §3.2, §4.2–§4.5, §6.3–§6.5, §6.7)
+- [x] **Phase 7**: Six-column Pipeline board following Mockup 4 (`spec.md` §3.2, §4.4, §5.3, §6.6)
+- [x] **Phase 8**: Vitest, Playwright E2E suite, and manual browser walkthrough (`spec.md` §8.2–§8.4, §9)
 
 ---
 
 ### Phase 1: Repository scaffolding and toolchain wiring
 **Spec links:** [§1 Scope and Non-Goals](spec.md#1-scope-and-non-goals) ([In scope](spec.md#in-scope), [Out of scope](spec.md#out-of-scope-for-later-phases)), [§2 System Architecture](spec.md#2-system-architecture-and-project-layout) ([Repository layout](spec.md#repository-layout), [Library selections](spec.md#library-selections), [Local runtime and database isolation](spec.md#local-runtime-and-database-isolation), [Root npm scripts](spec.md#root-npm-scripts-mac-linux-windows)), [§5.1 Offline typography](spec.md#51-typography-locally-bundled-offline)
 
-- [ ] Initialize `pyproject.toml` with `uv` (Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.x, Pydantic v2, pytest, httpx) within the MVP scope boundaries ([§1](spec.md#1-scope-and-non-goals)).
-- [ ] Initialize root `package.json` (workspace `frontend`, `concurrently`, `@playwright/test`) and `frontend/` React + TypeScript + Vite project with TanStack Table, Recharts, `@dnd-kit`, Lucide, `@fontsource` fonts, and Vitest.
-- [ ] Wire cross-platform root scripts (`npm run dev`, `npm run seed`, `npm test`) and Vite `/api` proxy.
-- [ ] Verify `GET /api/health` responds through Vite proxy and local fonts bundle with zero network calls.
+- [x] Initialize `pyproject.toml` with `uv` (Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.x, Pydantic v2, pytest, httpx) within the MVP scope boundaries ([§1](spec.md#1-scope-and-non-goals)).
+- [x] Initialize root `package.json` (workspace `frontend`, `concurrently`, `@playwright/test`) and `frontend/` React + TypeScript + Vite project with TanStack Table, Recharts, `@dnd-kit`, Lucide, `@fontsource` fonts, and Vitest.
+- [x] Wire cross-platform root scripts (`npm run dev`, `npm run seed`, `npm test`) and Vite `/api` proxy.
+- [x] Verify `GET /api/health` responds through Vite proxy and local fonts bundle with zero network calls.
 
 ### Phase 2: Database schema, domain services, and seed data
 **Spec links:** [§3.1 Tables](spec.md#31-tables) ([`organizations`](spec.md#organizations), [`contacts`](spec.md#contacts), [`deals`](spec.md#deals), [`activities`](spec.md#activities)), [§3.2 Domain Rules](spec.md#32-domain-rules) ([Stages & probabilities](spec.md#pipeline-stages-and-default-probabilities), [Stage changes & close date](spec.md#stage-changes-probability-and-close-date), [Deal-org-contact consistency](spec.md#deal-organization-and-main-contact-consistency), [Pipeline card ordering](spec.md#pipeline-card-ordering), [Timelines](spec.md#timelines), [Overdue boundary](spec.md#overdue-boundary), [Cascade & unlink deletion](spec.md#cascade-and-unlink-deletion-rules), [Duplicate detection](spec.md#duplicate-detection)), [§7 Sample Data](spec.md#7-sample-data-specification)
 
-- [ ] Implement `backend/app/config.py` (`DATABASE_URL` with `ACCOUNTABLE_DB_PATH` fallback), `backend/app/db.py` (engine/connection lifecycle with SQLite-only `PRAGMA foreign_keys = ON` connect hook), `backend/app/tables.py` (SQLAlchemy Core `Table` definitions and constraints, zero raw SQL), and `backend/app/deps.py` (`get_conn`) per [§2](spec.md#local-runtime-and-database-isolation) and [§3.1](spec.md#31-tables).
-- [ ] Implement `backend/app/seed.py` with date-relative realistic sample data, first-run auto-seed on empty DB, and `--reset` CLI for `npm run seed` per [§7](spec.md#7-sample-data-specification).
-- [ ] Implement all domain services (`organizations`, `contacts`, `deals`, `activities`, `dashboard`, `search`), enforcing stage default probabilities, close-date transitions, dense pipeline `position` reordering, Deal-Organization-Contact consistency (including unlinking mismatched deals when a Contact's `organization_id` changes per [§4.3](spec.md#43-contacts)), deduplicated Contact timelines, `< today` overdue boundaries, read-only `stage_change` entries, and transactional cascade/unlink deletion + delete-impact previews per [§3.2](spec.md#32-domain-rules).
+- [x] Implement `backend/app/config.py` (`DATABASE_URL` with `ACCOUNTABLE_DB_PATH` fallback), `backend/app/db.py` (engine/connection lifecycle with SQLite-only `PRAGMA foreign_keys = ON` connect hook), `backend/app/tables.py` (SQLAlchemy Core `Table` definitions and constraints, zero raw SQL), and `backend/app/deps.py` (`get_conn`) per [§2](spec.md#local-runtime-and-database-isolation) and [§3.1](spec.md#31-tables).
+- [x] Implement `backend/app/seed.py` with date-relative realistic sample data, first-run auto-seed on empty DB, and `--reset` CLI for `npm run seed` per [§7](spec.md#7-sample-data-specification).
+- [x] Implement all domain services (`organizations`, `contacts`, `deals`, `activities`, `dashboard`, `search`), enforcing stage default probabilities, close-date transitions, dense pipeline `position` reordering, Deal-Organization-Contact consistency (including unlinking mismatched deals when a Contact's `organization_id` changes per [§4.3](spec.md#43-contacts)), deduplicated Contact timelines, `< today` overdue boundaries, read-only `stage_change` entries, and transactional cascade/unlink deletion + delete-impact previews per [§3.2](spec.md#32-domain-rules).
 
 ### Phase 3: REST API routers and backend test suite
 **Spec links:** [§4 REST API Specification](spec.md#4-rest-api-specification) ([§4.1 System & Overview](spec.md#41-system-and-overview), [§4.2 Organizations](spec.md#42-organizations), [§4.3 Contacts](spec.md#43-contacts), [§4.4 Deals](spec.md#44-deals), [§4.5 Activities](spec.md#45-activities)), [§8.1 Backend Unit and API Tests](spec.md#81-backend-unit-and-api-tests-pytest)
 
-- [ ] Implement all `/api` routers and Pydantic v2 schemas in `backend/app/routers/` and `backend/app/schemas.py` per [§4.1–§4.5](spec.md#4-rest-api-specification).
-- [ ] Wire startup DB initialization and auto-seeding in `backend/app/main.py` per [§7](spec.md#7-sample-data-specification).
-- [ ] Write and run the full `pytest` suite against an isolated temporary SQLite DB per [§8.1](spec.md#81-backend-unit-and-api-tests-pytest), verifying every API endpoint and edge case before building UI screens.
+- [x] Implement all `/api` routers and Pydantic v2 schemas in `backend/app/routers/` and `backend/app/schemas.py` per [§4.1–§4.5](spec.md#4-rest-api-specification).
+- [x] Wire startup DB initialization and auto-seeding in `backend/app/main.py` per [§7](spec.md#7-sample-data-specification).
+- [x] Write and run the full `pytest` suite against an isolated temporary SQLite DB per [§8.1](spec.md#81-backend-unit-and-api-tests-pytest), verifying every API endpoint and edge case before building UI screens.
 
 ### Phase 4: Brand design system and Mockup 4 application shell
 **Spec links:** [§5 Brand and Visual Design System](spec.md#5-brand-and-visual-design-system) ([§5.1 Typography](spec.md#51-typography-locally-bundled-offline), [§5.2 Color Tokens](spec.md#52-color-tokens), [§5.3 Stage Mapping](spec.md#53-brand-series-and-stage-mapping), [§5.4 Surfaces](spec.md#54-surfaces-and-visual-rules)), [§6.1 Application Shell and Global Search](spec.md#61-application-shell-and-global-search), [§6.7 Modals, Forms, Validation, and Keyboard Ergonomics](spec.md#67-modals-forms-validation-and-keyboard-ergonomics)
 
-- [ ] Implement `tokens.css` and `global.css` matching Mockup 4 (`04-command-horizon-*`) and [§5.1–§5.4](spec.md#5-brand-and-visual-design-system) (`#F0F4F5` canvas, borderless `#FFFFFF` panels, Midnight `#073B4C` left command rail, locally bundled Instrument Sans / Instrument Serif / JetBrains Mono).
-- [ ] Build `AppShell`, `GlobalSearch` (with `/` and `Cmd/Ctrl+K` shortcut + grouped dropdown), and global API error banner with Retry per [§6.1](spec.md#61-application-shell-and-global-search).
-- [ ] Build reusable `DataTable` (TanStack Table), `Modal` (`Esc`/`Enter`), `DeleteConfirmDialog` (with live `/delete-impact` counts), `DuplicateWarning`, and `Badges` per [§5.3](spec.md#53-brand-series-and-stage-mapping) and [§6.7](spec.md#67-modals-forms-validation-and-keyboard-ergonomics).
+- [x] Implement `tokens.css` and `global.css` matching Mockup 4 (`04-command-horizon-*`) and [§5.1–§5.4](spec.md#5-brand-and-visual-design-system) (`#F0F4F5` canvas, borderless `#FFFFFF` panels, Midnight `#073B4C` left command rail, locally bundled Instrument Sans / Instrument Serif / JetBrains Mono).
+- [x] Build `AppShell`, `GlobalSearch` (with `/` and `Cmd/Ctrl+K` shortcut + grouped dropdown), and global API error banner with Retry per [§6.1](spec.md#61-application-shell-and-global-search).
+- [x] Build reusable `DataTable` (TanStack Table), `Modal` (`Esc`/`Enter`), `DeleteConfirmDialog` (with live `/delete-impact` counts), `DuplicateWarning`, and `Badges` per [§5.3](spec.md#53-brand-series-and-stage-mapping) and [§6.7](spec.md#67-modals-forms-validation-and-keyboard-ergonomics).
 
 ### Phase 5: Dashboard (Mockup 4 template)
 **Spec links:** [§4.1 System and Overview (`GET /api/dashboard`)](spec.md#41-system-and-overview), [§5.3 Brand Series and Stage Mapping](spec.md#53-brand-series-and-stage-mapping), [§6.2 Dashboard (`/`)](spec.md#62-dashboard-)
 
-- [ ] Build `DashboardPage` matching `04-command-horizon-dashboard.html` and [§6.2](spec.md#62-dashboard-):
+- [x] Build `DashboardPage` matching `04-command-horizon-dashboard.html` and [§6.2](spec.md#62-dashboard-):
   - Top showcase row: centered geometric 5-stage `SalesFunnelCard` + 2×2 `KpiBentoGrid` (Midnight emphasis tile for Expected open revenue).
   - Equal 6:6 `WonChartsRow`: Recharts `LineChart` (12-month revenue won in Sea Green) and `BarChart` (12-month deals won in Marigold).
   - Bottom 7:5 row: `FollowUpsTable` with inline `Mark done` (updating KPIs immediately) and 10-item `RecentActivityList` (including stage-change audit entries).
@@ -175,15 +175,15 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 ### Phase 6: Organizations, Contacts, and Deals (tables, details, forms, timelines)
 **Spec links:** [§3.2 Domain Rules](spec.md#32-domain-rules), [§4.2 Organizations](spec.md#42-organizations), [§4.3 Contacts](spec.md#43-contacts), [§4.4 Deals](spec.md#44-deals), [§4.5 Activities](spec.md#45-activities), [§6.3 Organizations](spec.md#63-organizations-organizations-and-organizationsid), [§6.4 Contacts](spec.md#64-contacts-contacts-and-contactsid), [§6.5 Deals](spec.md#65-deals-deals-and-dealsid), [§6.7 Modals & Forms](spec.md#67-modals-forms-validation-and-keyboard-ergonomics)
 
-- [ ] Implement `OrganizationsPage`, `OrganizationDetailPage` (with quick-add pre-linked Contact and Deal buttons), and `OrganizationFormModal` (with duplicate name warning) per [§6.3](spec.md#63-organizations-organizations-and-organizationsid) and [§6.7](spec.md#67-modals-forms-validation-and-keyboard-ergonomics).
-- [ ] Implement `ContactsPage` (with All/Lead/Qualified/Customer status filter), `ContactDetailPage` (showing optional org, linked deals, and combined deduplicated timeline), and `ContactFormModal` (with duplicate email warning) per [§6.4](spec.md#64-contacts-contacts-and-contactsid).
-- [ ] Implement `DealsPage` (with overdue `< today` highlights), `DealDetailPage` (metrics strip + timeline), and `DealFormModal` (organization-filtered Main Contact that clears on org change, auto-probability and Won/Lost close-date rules) per [§6.5](spec.md#65-deals-deals-and-dealsid).
-- [ ] Implement `ActivityFormModal` and `ActivityTimeline` (newest-first, edit/delete/inline `Mark done` for user entries, read-only display for `stage_change` entries) per [§4.5](spec.md#45-activities), [§6.4](spec.md#64-contacts-contacts-and-contactsid), and [§6.5](spec.md#65-deals-deals-and-dealsid).
+- [x] Implement `OrganizationsPage`, `OrganizationDetailPage` (with quick-add pre-linked Contact and Deal buttons), and `OrganizationFormModal` (with duplicate name warning) per [§6.3](spec.md#63-organizations-organizations-and-organizationsid) and [§6.7](spec.md#67-modals-forms-validation-and-keyboard-ergonomics).
+- [x] Implement `ContactsPage` (with All/Lead/Qualified/Customer status filter), `ContactDetailPage` (showing optional org, linked deals, and combined deduplicated timeline), and `ContactFormModal` (with duplicate email warning) per [§6.4](spec.md#64-contacts-contacts-and-contactsid).
+- [x] Implement `DealsPage` (with overdue `< today` highlights), `DealDetailPage` (metrics strip + timeline), and `DealFormModal` (organization-filtered Main Contact that clears on org change, auto-probability and Won/Lost close-date rules) per [§6.5](spec.md#65-deals-deals-and-dealsid).
+- [x] Implement `ActivityFormModal` and `ActivityTimeline` (newest-first, edit/delete/inline `Mark done` for user entries, read-only display for `stage_change` entries) per [§4.5](spec.md#45-activities), [§6.4](spec.md#64-contacts-contacts-and-contactsid), and [§6.5](spec.md#65-deals-deals-and-dealsid).
 
 ### Phase 7: Six-column Pipeline board (Mockup 4 template)
 **Spec links:** [§3.2 Pipeline stages & ordering](spec.md#pipeline-stages-and-default-probabilities), [§4.4 Deals (`POST /api/deals/{id}/move`)](spec.md#44-deals), [§5.3 Brand Series and Stage Mapping](spec.md#53-brand-series-and-stage-mapping), [§6.6 Pipeline (`/pipeline`)](spec.md#66-pipeline-pipeline)
 
-- [ ] Build `PipelinePage` matching `04-command-horizon-pipeline.html` and [§6.6](spec.md#66-pipeline-pipeline):
+- [x] Build `PipelinePage` matching `04-command-horizon-pipeline.html` and [§6.6](spec.md#66-pipeline-pipeline):
   - `PipelineMeterBar` showing live Open Pipeline value, Expected Revenue, open deal count, and proportional 4-stage color bar.
   - Six `@dnd-kit` columns (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`) with white header cards, column totals, expected revenue, and `+` quick-add buttons pre-selecting that stage.
   - Draggable compact `DealCard` components supporting cross-column stage moves and exact within-column drop positioning with optimistic UI updates, live total recalculation, and error rollback.
@@ -191,11 +191,11 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 ### Phase 8: Frontend unit tests, Playwright E2E suite, and manual browser walkthrough
 **Spec links:** [§8.2 Frontend Unit Tests](spec.md#82-frontend-unit-tests-vitest), [§8.3 End-to-End Browser Tests](spec.md#83-end-to-end-browser-tests-e2e-playwright-test--chrome), [§8.4 Manual Browser Walkthrough](spec.md#84-manual-browser-walkthrough-success-criterion-9), [§9 Traceability to `docs/intent.md`](spec.md#9-traceability-to-docsintentmd)
 
-- [ ] Write and pass all Vitest frontend unit tests per [§8.2](spec.md#82-frontend-unit-tests-vitest).
-- [ ] Configure `e2e/playwright.config.ts` with isolated test DB and write all Playwright E2E specs per [§8.3](spec.md#83-end-to-end-browser-tests-e2e-playwright-test--chrome).
-- [ ] Run `npm test` end to end (pytest + Vitest + Playwright) and verify the user's local database is untouched.
-- [ ] Perform the manual real-browser walkthrough in Chrome/Chromium at `1280px` and `1440px` across every screen and flow per [§8.4](spec.md#84-manual-browser-walkthrough-success-criterion-9), checking brand fidelity and zero console or network errors.
-- [ ] Update `docs/STATUS.md` with clear instructions to run, seed, and test the app.
+- [x] Write and pass all Vitest frontend unit tests per [§8.2](spec.md#82-frontend-unit-tests-vitest).
+- [x] Configure `e2e/playwright.config.ts` with isolated test DB and write all Playwright E2E specs per [§8.3](spec.md#83-end-to-end-browser-tests-e2e-playwright-test--chrome).
+- [x] Run `npm test` end to end (pytest + Vitest + Playwright) and verify the user's local database is untouched.
+- [x] Perform the manual real-browser walkthrough in Chrome/Chromium at `1280px` and `1440px` across every screen and flow per [§8.4](spec.md#84-manual-browser-walkthrough-success-criterion-9), checking brand fidelity and zero console or network errors.
+- [x] Update `docs/STATUS.md` with clear instructions to run, seed, and test the app.
 
 ---
 

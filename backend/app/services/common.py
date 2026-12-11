@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from backend.app.tables import OPEN_STAGES
+
+
+class NotFoundError(Exception):
+    """Raised when a requested record does not exist."""
+
+
+class BusinessRuleError(Exception):
+    """Raised when a domain invariant or business rule is violated."""
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def local_today_iso() -> str:
+    return date.today().isoformat()
+
+
+def calc_expected_revenue(value: int, probability: int) -> int:
+    return round(value * probability / 100)
+
+
+def is_deal_overdue(stage: str, close_date: str | None, today: str | None = None) -> bool:
+    if stage not in OPEN_STAGES or not close_date:
+        return False
+    ref_today = today or local_today_iso()
+    return close_date < ref_today
+
+
+def clean_optional(value: str | None) -> str | None:
+    if value is None:
+        return None
+    stripped = value.strip()
+    return stripped if stripped else None

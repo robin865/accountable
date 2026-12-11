@@ -1,13 +1,40 @@
 # Status
 
+## How to run Accountable
+
+Prerequisites: Node.js 24+ (26 LTS recommended) and `uv` (Python 3.12+).
+
+1. Install dependencies once:
+   ```bash
+   uv sync
+   npm install
+   ```
+2. Start the backend API (`http://127.0.0.1:8000`) and frontend (`http://localhost:5173`) together:
+   ```bash
+   npm run dev
+   ```
+   Open `http://localhost:5173` in your browser. On first startup, the local SQLite database (`backend/data/accountable.db`) is created and populated automatically with realistic sample data.
+3. Reset the database back to the sample dataset at any time:
+   ```bash
+   npm run seed
+   ```
+4. Run all automated tests (backend `pytest`, frontend `Vitest`, and Playwright browser E2E — all using isolated temporary databases that never touch your local data):
+   ```bash
+   npm test
+   ```
+
 ## Completed
 
-- Refined and finalized MVP requirements in `docs/intent.md` across scope, data relationships, deletion rules, dashboard metrics, search/UX ergonomics, constraints, and success criteria.
-- Authored MVP requirements and technical/UI design specification in `docs/spec.md`, aligned with `docs/intent.md`, `docs/TECH_STACK.md`, Mockup 4 (`04-command-horizon-*`), and the Accountable brand guidelines.
-- Created three initial Dashboard and Pipeline HTML mockups with Playwright screenshots in `docs/mockups/` (`01-editorial-ledger-*`, `02-command-rail-*`, `03-horizon-topbar-*`), plus a combined fourth mockup (`04-command-horizon-*`) pairing Mockup 2's Midnight side command rail and Pipeline board with Mockup 3's Dashboard layout.
-- Authored phased implementation plan in `docs/plan.md` using Mockup 4 (`04-command-horizon-*`) as the template, with complete traceability from Phases 1–8 to every section of `docs/spec.md` (`§1`–`§9`) and `docs/intent.md` criteria (`1`–`9`), plus summary table, checklists, risks, and unit/E2E proof.
+- Refined and finalized MVP requirements in `docs/intent.md`.
+- Authored MVP specification in `docs/spec.md` synced to Mockup 4 (`docs/mockups/04-command-horizon-*`) and the Accountable brand guidelines.
+- Authored and executed all eight phases of `docs/plan.md`:
+  - **Phase 1**: Root `package.json` (`dev`, `seed`, `test`), `pyproject.toml` + `uv.lock`, `frontend/` workspace, Vite `/api` proxy, and locally bundled `@fontsource` offline fonts.
+  - **Phase 2–3**: SQLAlchemy Core schema (`tables.py`, zero raw SQL), `db.py` (`DATABASE_URL` with `ACCOUNTABLE_DB_PATH` fallback), `deps.py`, date-relative `seed.py`, all domain services (stage probability/close-date rules, dense pipeline card ordering, deduplicated timelines, `< today` overdue rules, read-only `stage_change` entries, transactional cascade/unlink deletes), FastAPI `/api` routers, and 13 passing `pytest` tests.
+  - **Phase 4–7**: Mockup 4 Midnight command rail shell, global search (`/` and `Ctrl/Cmd+K`), API error banner, TanStack Table data tables, Dashboard (geometric 5-stage funnel, 2×2 KPI bento, Recharts monthly revenue line & deals won bar charts, inline follow-up completion, latest 10 recent activities), Organizations/Contacts/Deals list & detail views with duplicate warnings and timelines, and six-column `@dnd-kit` Pipeline board with unified stage-mix meter and live totals.
+  - **Phase 8**: 15 passing Vitest frontend unit tests, 6 passing Playwright E2E browser suites, and live browser visual inspection across all screens with zero console errors and zero external network requests.
 
-## Not yet started
+## Next (post-MVP)
 
-- Phase 1–8 implementation: project scaffolding, backend API, SQLite schema/seed, frontend UI, and automated tests (`docs/plan.md`).
+- User authentication, multi-user sharing, and Postgres migration via Supabase, followed by cloud deployment on Render.
+
 
