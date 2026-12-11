@@ -21,6 +21,22 @@ def test_organization_crud_and_computed_counts(empty_client):
     bad = empty_client.post("/api/organizations", json={"name": "   "})
     assert bad.status_code == 422
 
+    # Unsafe / non-http(s) website URLs rejected
+    assert (
+        empty_client.post(
+            "/api/organizations",
+            json={"name": "XSS Co", "website": "javascript:alert(1)"},
+        ).status_code
+        == 422
+    )
+    assert (
+        empty_client.post(
+            "/api/organizations",
+            json={"name": "Bare Host Co", "website": "example.com"},
+        ).status_code
+        == 422
+    )
+
     # Duplicate names are allowed
     dup = empty_client.post("/api/organizations", json={"name": "acme robotics"})
     assert dup.status_code == 201
@@ -54,6 +70,7 @@ def test_organization_crud_and_computed_counts(empty_client):
     first = next(item for item in listed if item["id"] == org["id"])
     assert first["contact_count"] == 1
     assert first["deal_count"] == 2
+    assert first["open_deal_count"] == 1
     assert first["open_deal_value"] == 30000
 
     # Update org
@@ -81,6 +98,16 @@ def test_organization_delete_impact_and_cascade(empty_client):
             "value": 15000,
         },
     ).json()
+    survivor_deal = empty_client.post(
+        "/api/deals",
+        json={
+            "name": "Survivor Deal",
+            "organization_id": other["id"],
+            "stage": "New",
+            "value": 9000,
+        },
+    ).json()
+    assert [d["position"], survivor_deal["position"]] == [0, 1]
     # 1 contact-only, 1 deal-only, 1 dual-linked -> 3 distinct activities
     empty_client.post(
         "/api/activities",
@@ -111,6 +138,9 @@ def test_organization_delete_impact_and_cascade(empty_client):
     assert del_res.status_code == 204
     assert empty_client.get(f"/api/organizations/{org['id']}").status_code == 404
     assert empty_client.get("/api/contacts").json() == []
-    assert empty_client.get("/api/deals").json() == []
+    remaining_deals = empty_client.get("/api/deals").json()
+    assert len(remaining_deals) == 1
+    assert remaining_deals[0]["id"] == survivor_deal["id"]
+    assert remaining_deals[0]["position"] == 0
     assert len(empty_client.get("/api/organizations").json()) == 1
     assert empty_client.get("/api/organizations").json()[0]["id"] == other["id"]

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import re
+from datetime import date, datetime, timezone
 from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -28,6 +30,43 @@ def _validate_optional_date(value: str | None) -> str | None:
         return None
     if not DATE_RE.match(cleaned):
         raise ValueError("Date must be in YYYY-MM-DD format")
+    try:
+        date.fromisoformat(cleaned)
+    except ValueError as exc:
+        raise ValueError("Date must be a valid calendar date in YYYY-MM-DD format") from exc
+    return cleaned
+
+
+def _validate_optional_timestamp(
+    value: str | None, *, allow_blank: bool
+) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        if allow_blank:
+            return None
+        raise ValueError("Occurred at must be a valid ISO-8601 timestamp")
+    if "T" not in cleaned and "t" not in cleaned and " " not in cleaned:
+        raise ValueError("Occurred at must be a valid ISO-8601 timestamp")
+    try:
+        parsed = datetime.fromisoformat(cleaned.replace("Z", "+00:00").replace("z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Occurred at must be a valid ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _validate_optional_website(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Website must be a valid http:// or https:// URL")
     return cleaned
 
 
@@ -45,6 +84,11 @@ class OrganizationCreate(BaseModel):
     def check_name(cls, v: str) -> str:
         return _validate_non_empty(v, "Name")
 
+    @field_validator("website")
+    @classmethod
+    def check_website(cls, v: str | None) -> str | None:
+        return _validate_optional_website(v)
+
 
 class OrganizationUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=200)
@@ -58,6 +102,11 @@ class OrganizationUpdate(BaseModel):
         if v is None:
             return None
         return _validate_non_empty(v, "Name")
+
+    @field_validator("website")
+    @classmethod
+    def check_website(cls, v: str | None) -> str | None:
+        return _validate_optional_website(v)
 
 
 class OrganizationSummary(BaseModel):
@@ -77,6 +126,7 @@ class OrganizationOut(BaseModel):
     updated_at: str
     contact_count: int = 0
     deal_count: int = 0
+    open_deal_count: int = 0
     open_deal_value: int = 0
 
 
@@ -256,6 +306,11 @@ class ActivityCreate(BaseModel):
     def check_description(cls, v: str) -> str:
         return _validate_non_empty(v, "Description")
 
+    @field_validator("occurred_at")
+    @classmethod
+    def check_occurred_at(cls, v: str | None) -> str | None:
+        return _validate_optional_timestamp(v, allow_blank=True)
+
     @field_validator("follow_up_date")
     @classmethod
     def check_follow_up(cls, v: str | None) -> str | None:
@@ -283,6 +338,11 @@ class ActivityUpdate(BaseModel):
         if v is None:
             return None
         return _validate_non_empty(v, "Description")
+
+    @field_validator("occurred_at")
+    @classmethod
+    def check_occurred_at(cls, v: str | None) -> str | None:
+        return _validate_optional_timestamp(v, allow_blank=False)
 
     @field_validator("follow_up_date")
     @classmethod

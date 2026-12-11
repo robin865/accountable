@@ -50,7 +50,7 @@ def _validate_org_and_contact(
             )
 
 
-def _compact_stage_positions(conn: Connection, stage: str) -> None:
+def compact_stage_positions(conn: Connection, stage: str) -> None:
     rows = conn.execute(
         select(deals.c.id, deals.c.position)
         .where(deals.c.stage == stage)
@@ -287,7 +287,7 @@ def update_deal(conn: Connection, deal_id: int, data: dict) -> dict:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**updates))
 
     if stage_changed:
-        _compact_stage_positions(conn, old_stage)
+        compact_stage_positions(conn, old_stage)
         insert_stage_change(conn, deal_id, old_stage, new_stage)
 
     row = conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().one()
@@ -334,7 +334,7 @@ def move_deal(conn: Connection, deal_id: int, target_stage: str, target_position
         conn.execute(update(deals).where(deals.c.id == did).values(position=idx))
 
     if stage_changed:
-        _compact_stage_positions(conn, old_stage)
+        compact_stage_positions(conn, old_stage)
         insert_stage_change(conn, deal_id, old_stage, target_stage)
 
     updated_row = conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().one()
@@ -402,4 +402,4 @@ def delete_deal(conn: Connection, deal_id: int) -> None:
         )
     )
     conn.execute(delete(deals).where(deals.c.id == deal_id))
-    _compact_stage_positions(conn, current["stage"])
+    compact_stage_positions(conn, current["stage"])

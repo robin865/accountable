@@ -15,8 +15,10 @@ def global_search(conn: Connection, query: str) -> dict:
             select(organizations.c.id, organizations.c.name, organizations.c.industry)
             .where(
                 or_(
-                    func.lower(organizations.c.name).contains(term),
-                    func.lower(func.coalesce(organizations.c.industry, "")).contains(term),
+                    func.lower(organizations.c.name).contains(term, autoescape=True),
+                    func.lower(func.coalesce(organizations.c.industry, "")).contains(
+                        term, autoescape=True
+                    ),
                 )
             )
             .order_by(asc(func.lower(organizations.c.name)), asc(organizations.c.id))
@@ -37,9 +39,13 @@ def global_search(conn: Connection, query: str) -> dict:
             )
             .where(
                 or_(
-                    func.lower(contacts.c.name).contains(term),
-                    func.lower(func.coalesce(contacts.c.email, "")).contains(term),
-                    func.lower(func.coalesce(contacts.c.job_title, "")).contains(term),
+                    func.lower(contacts.c.name).contains(term, autoescape=True),
+                    func.lower(func.coalesce(contacts.c.email, "")).contains(
+                        term, autoescape=True
+                    ),
+                    func.lower(func.coalesce(contacts.c.job_title, "")).contains(
+                        term, autoescape=True
+                    ),
                 )
             )
             .order_by(asc(func.lower(contacts.c.name)), asc(contacts.c.id))
@@ -52,7 +58,7 @@ def global_search(conn: Connection, query: str) -> dict:
     deal_rows = (
         conn.execute(
             select(deals.c.id, deals.c.name, deals.c.stage, deals.c.value)
-            .where(func.lower(deals.c.name).contains(term))
+            .where(func.lower(deals.c.name).contains(term, autoescape=True))
             .order_by(asc(func.lower(deals.c.name)), asc(deals.c.id))
             .limit(8)
         )

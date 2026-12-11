@@ -11,6 +11,7 @@ from backend.app.services.common import (
     local_today_iso,
     utc_now_iso,
 )
+from backend.app.services.deals import compact_stage_positions
 from backend.app.tables import OPEN_STAGES, activities, contacts, deals, organizations
 
 
@@ -30,6 +31,7 @@ def list_organizations(conn: Connection) -> list[dict]:
         contact_counts[row[0]] = int(row[1])
 
     deal_counts: dict[int, int] = {}
+    open_deal_counts: dict[int, int] = {}
     open_values: dict[int, int] = {}
     for row in conn.execute(
         select(deals.c.organization_id, deals.c.stage, deals.c.value)
@@ -37,6 +39,7 @@ def list_organizations(conn: Connection) -> list[dict]:
         oid = row.organization_id
         deal_counts[oid] = deal_counts.get(oid, 0) + 1
         if row.stage in OPEN_STAGES:
+            open_deal_counts[oid] = open_deal_counts.get(oid, 0) + 1
             open_values[oid] = open_values.get(oid, 0) + int(row.value)
 
     return [
@@ -44,6 +47,7 @@ def list_organizations(conn: Connection) -> list[dict]:
             **dict(o),
             "contact_count": contact_counts.get(o["id"], 0),
             "deal_count": deal_counts.get(o["id"], 0),
+            "open_deal_count": open_deal_counts.get(o["id"], 0),
             "open_deal_value": open_values.get(o["id"], 0),
         }
         for o in org_rows
@@ -105,6 +109,7 @@ def get_organization(conn: Connection, org_id: int) -> dict:
         }
         for d in org_deals
     ]
+    open_deal_count = sum(1 for d in org_deals if d["stage"] in OPEN_STAGES)
     open_deal_value = sum(
         int(d["value"]) for d in org_deals if d["stage"] in OPEN_STAGES
     )
@@ -130,6 +135,7 @@ def get_organization(conn: Connection, org_id: int) -> dict:
         **dict(org),
         "contact_count": len(contacts_out),
         "deal_count": len(deals_out),
+        "open_deal_count": open_deal_count,
         "open_deal_value": open_deal_value,
         "contacts": contacts_out,
         "deals": deals_out,
@@ -154,6 +160,7 @@ def create_organization(conn: Connection, data: dict) -> dict:
         **dict(row),
         "contact_count": 0,
         "deal_count": 0,
+        "open_deal_count": 0,
         "open_deal_value": 0,
     }
 
@@ -234,6 +241,14 @@ def get_organization_delete_impact(conn: Connection, org_id: int) -> dict:
 
 def delete_organization(conn: Connection, org_id: int) -> None:
     contact_ids, deal_ids = _org_linked_ids(conn, org_id)
+    affected_stages: list[str] = []
+    if deal_ids:
+        affected_stages = [
+            r[0]
+            for r in conn.execute(
+                select(deals.c.stage).where(deals.c.id.in_(deal_ids)).distinct()
+            )
+        ]
     act_filter = _org_activities_filter(contact_ids, deal_ids)
     if act_filter is not None:
         conn.execute(delete(activities).where(act_filter))
@@ -242,3 +257,5 @@ def delete_organization(conn: Connection, org_id: int) -> None:
     if contact_ids:
         conn.execute(delete(contacts).where(contacts.c.id.in_(contact_ids)))
     conn.execute(delete(organizations).where(organizations.c.id == org_id))
+    for stage in affected_stages:
+        compact_stage_positions(conn, stage)

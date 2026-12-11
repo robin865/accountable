@@ -34,6 +34,7 @@ export function DeleteConfirmDialog({
     if (!open || recordId === null) return;
     let cancelled = false;
     setLoadingImpact(true);
+    setImpactText("");
     setError(null);
 
     async function load() {
@@ -88,6 +89,7 @@ export function DeleteConfirmDialog({
         }
       } catch (err) {
         if (!cancelled) {
+          setImpactText("");
           setError(
             err instanceof Error ? err.message : "Could not load delete impact."
           );
@@ -148,7 +150,7 @@ export function DeleteConfirmDialog({
           type="button"
           className="btn btn-danger"
           onClick={handleConfirm}
-          disabled={loadingImpact || submitting}
+          disabled={loadingImpact || submitting || Boolean(error) || !impactText}
         >
           {submitting ? "Deleting..." : "Delete"}
         </button>

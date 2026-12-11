@@ -4,6 +4,7 @@ import {
   findDuplicateContactEmail,
   findDuplicateOrganization,
   formatCurrency,
+  getSafeExternalUrl,
   isDueTodayDate,
   isOpenDealOverdue,
   isOverdueDate,
@@ -52,6 +53,7 @@ describe("format and date helpers", () => {
         updated_at: "",
         contact_count: 0,
         deal_count: 0,
+        open_deal_count: 0,
         open_deal_value: 0,
       },
     ];
@@ -77,5 +79,14 @@ describe("format and date helpers", () => {
     expect(findDuplicateContactEmail(contacts, "  elena@northstar.example ")?.id).toBe(5);
     expect(findDuplicateContactEmail(contacts, "elena@northstar.example", 5)).toBeUndefined();
     expect(findDuplicateContactEmail(contacts, "   ")).toBeUndefined();
+  });
+
+  it("allows only http:// and https:// external URLs", () => {
+    expect(getSafeExternalUrl("https://example.com/path")).toBe("https://example.com/path");
+    expect(getSafeExternalUrl("http://example.com")).toBe("http://example.com/");
+    expect(getSafeExternalUrl("javascript:alert(1)")).toBeNull();
+    expect(getSafeExternalUrl("data:text/html,<h1>x</h1>")).toBeNull();
+    expect(getSafeExternalUrl("example.com")).toBeNull();
+    expect(getSafeExternalUrl("   ")).toBeNull();
   });
 });

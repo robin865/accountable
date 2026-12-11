@@ -130,5 +130,25 @@ test.describe("Pipeline six-column board drag-and-drop and quick-add", () => {
     await expect(page.getByTestId("pipeline-open-total")).toHaveText(openTotalBefore!);
 
     await page.unroute("**/api/deals/*/move");
+
+    // 3. Drag across columns and cancel with Escape -> restores original column and totals cleanly
+    const dealToCancel = (await newCol.locator("article").first().getAttribute("data-deal-name"))!;
+    const cancelSrc = newCol.locator("article").first();
+    const cancelDst = propCol.locator("article").first();
+    const srcBox = (await cancelSrc.boundingBox())!;
+    const dstBox = (await cancelDst.boundingBox())!;
+    await page.mouse.move(srcBox.x + srcBox.width / 2, srcBox.y + srcBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(dstBox.x + dstBox.width / 2, dstBox.y + dstBox.height / 2, {
+      steps: 12,
+    });
+    await page.waitForTimeout(100);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    await expect(newCol.locator("article", { hasText: dealToCancel })).toBeVisible();
+    await expect(propCol.locator("article", { hasText: dealToCancel })).toHaveCount(0);
+    await expect(page.getByTestId("col-count-New")).toHaveText(newCountBefore!);
+    await expect(page.getByTestId("pipeline-open-total")).toHaveText(openTotalBefore!);
   });
 });

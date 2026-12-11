@@ -1,11 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { crmApi } from "../api/crm";
 import { AppShell } from "../components/layout/AppShell";
 import { Modal } from "../components/common/Modal";
 
 describe("AppShell keyboard ergonomics and API error banner", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it("focuses global search on / and Ctrl+K", () => {
     render(
       <MemoryRouter>
@@ -57,5 +61,27 @@ describe("AppShell keyboard ergonomics and API error banner", () => {
     );
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("shows an error alert instead of empty results when global search fails", async () => {
+    vi.spyOn(crmApi, "search").mockRejectedValue(
+      new Error("Could not reach the Accountable backend.")
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <AppShell title="Dashboard">
+          <div>Body</div>
+        </AppShell>
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText("Global search"), "northstar");
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Could not reach the Accountable backend."
+      );
+    });
+    expect(screen.queryByText("No matching records")).not.toBeInTheDocument();
   });
 });

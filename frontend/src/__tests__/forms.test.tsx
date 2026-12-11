@@ -20,6 +20,7 @@ const sampleOrgs: Organization[] = [
     updated_at: "",
     contact_count: 1,
     deal_count: 1,
+    open_deal_count: 1,
     open_deal_value: 10000,
   },
   {
@@ -32,6 +33,7 @@ const sampleOrgs: Organization[] = [
     updated_at: "",
     contact_count: 1,
     deal_count: 0,
+    open_deal_count: 0,
     open_deal_value: 0,
   },
 ];
@@ -87,10 +89,19 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
       screen.getByText(/An organization named "Northstar Logistics" already exists/i)
     ).toBeInTheDocument();
 
-    // Still allows saving despite warning
+    // Unsafe website URL blocked inline
+    await user.type(screen.getByLabelText("Website"), "javascript:alert(1)");
+    await user.click(screen.getByRole("button", { name: "Add organization" }));
+    expect(
+      screen.getByText("Website must be a valid http:// or https:// URL.")
+    ).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Clearing invalid website still allows saving despite duplicate warning
+    await user.clear(screen.getByLabelText("Website"));
     await user.click(screen.getByRole("button", { name: "Add organization" }));
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "northstar logistics" })
+      expect.objectContaining({ name: "northstar logistics", website: null })
     );
   });
 
@@ -214,6 +225,9 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
     await user.type(screen.getByLabelText("Follow-up date"), "2027-01-15");
     expect(screen.getByLabelText("Follow-up completed")).toBeInTheDocument();
 
+    expect(
+      (screen.getByLabelText("Occurred at") as HTMLInputElement).value
+    ).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
     await user.click(screen.getByRole("button", { name: "Log activity" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -221,6 +235,7 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         description: "Follow up on MSA",
         contact_id: null,
         deal_id: 100,
+        occurred_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
         follow_up_date: "2027-01-15",
         is_done: false,
       })

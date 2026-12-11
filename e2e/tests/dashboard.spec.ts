@@ -54,7 +54,7 @@ test.describe("Dashboard (offline, seeded, responsive desktop)", () => {
     );
     expect(overflow1280).toBe(false);
 
-    // Zero console errors across all five sections and detail views
+    // Zero console errors across all six sections and detail views
     for (const route of [
       "/organizations",
       "/organizations/1",
@@ -63,6 +63,7 @@ test.describe("Dashboard (offline, seeded, responsive desktop)", () => {
       "/deals",
       "/deals/1",
       "/pipeline",
+      "/activities",
     ]) {
       await page.goto(route);
       await expect(page.locator("h1")).toBeVisible();

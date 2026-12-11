@@ -26,6 +26,31 @@ def test_activity_crud_system_readonly_and_deduplicated_contact_timeline(empty_c
         ).status_code
         == 422
     )
+    # Invalid calendar follow_up_date and invalid occurred_at rejected
+    assert (
+        empty_client.post(
+            "/api/activities",
+            json={
+                "type": "note",
+                "contact_id": c["id"],
+                "description": "Bad follow-up",
+                "follow_up_date": "2026-02-31",
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        empty_client.post(
+            "/api/activities",
+            json={
+                "type": "note",
+                "contact_id": c["id"],
+                "description": "Bad timestamp",
+                "occurred_at": "not-a-timestamp",
+            },
+        ).status_code
+        == 422
+    )
 
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
     a1 = empty_client.post(
@@ -75,6 +100,14 @@ def test_activity_crud_system_readonly_and_deduplicated_contact_timeline(empty_c
         == 400
     )
     assert empty_client.delete(f"/api/activities/{sys_id}").status_code == 400
+
+    # Blank occurred_at on PATCH rejected
+    assert (
+        empty_client.patch(
+            f"/api/activities/{a1['id']}", json={"occurred_at": "   "}
+        ).status_code
+        == 422
+    )
 
     # User activity can be edited, marked done, and deleted
     toggled = empty_client.patch(

@@ -56,32 +56,45 @@ export function ActivitiesPage() {
     }
   }, []);
 
-  const loadActivities = useCallback(async () => {
-    setError(null);
-    try {
-      const data = await crmApi.listActivities({
-        type: typeFilter === "all" ? undefined : typeFilter,
-        organization_id: orgFilter ? Number(orgFilter) : undefined,
-        follow_up: followUpFilter,
-        q: searchText,
-      });
-      setItems(data);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load activities."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [typeFilter, orgFilter, followUpFilter, searchText]);
+  const loadActivities = useCallback(
+    async (isCancelled?: () => boolean) => {
+      setError(null);
+      try {
+        const data = await crmApi.listActivities({
+          type: typeFilter === "all" ? undefined : typeFilter,
+          organization_id: orgFilter ? Number(orgFilter) : undefined,
+          follow_up: followUpFilter,
+          q: searchText,
+        });
+        if (isCancelled?.()) return;
+        setItems(data);
+      } catch (err) {
+        if (isCancelled?.()) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load activities."
+        );
+      } finally {
+        if (!isCancelled?.()) setLoading(false);
+      }
+    },
+    [typeFilter, orgFilter, followUpFilter, searchText]
+  );
 
   useEffect(() => {
     loadMetadata();
   }, [loadMetadata]);
 
   useEffect(() => {
-    loadActivities();
-  }, [loadActivities]);
+    let cancelled = false;
+    const delay = searchText.trim() ? 150 : 0;
+    const timer = window.setTimeout(() => {
+      void loadActivities(() => cancelled);
+    }, delay);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [loadActivities, searchText]);
 
   async function handleDelete(activity: Activity) {
     try {

@@ -75,7 +75,6 @@ def test_scale_and_latency_with_500_deals_and_2000_activities(empty_client):
                     "probability": STAGE_DEFAULT_PROBABILITY[stage],
                     "close_date": (today + timedelta(days=offset_days)).isoformat(),
                     "position": stage_positions[stage],
-                    "notes": "",
                     "created_at": now,
                     "updated_at": now,
                 }

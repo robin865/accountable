@@ -227,7 +227,7 @@ export function ContactDetailPage() {
         initial={editingActivity}
         defaultContactId={contactId}
         contacts={allContacts}
-        deals={allDeals}
+        deals={editingActivity ? allDeals : (contact?.deals ?? [])}
         onClose={() => setActivityModalOpen(false)}
         onSave={async (payload) => {
           if (editingActivity) {

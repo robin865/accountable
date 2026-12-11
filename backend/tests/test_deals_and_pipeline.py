@@ -32,6 +32,20 @@ def test_deal_validation_stage_defaults_and_overdue(empty_client):
         ).status_code
         == 422
     )
+    # Invalid calendar date rejected
+    assert (
+        empty_client.post(
+            "/api/deals",
+            json={
+                "name": "Bad Date",
+                "organization_id": org1["id"],
+                "stage": "New",
+                "value": 1000,
+                "close_date": "2026-02-31",
+            },
+        ).status_code
+        == 422
+    )
     # Contact from different org rejected
     assert (
         empty_client.post(

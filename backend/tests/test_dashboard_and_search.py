@@ -105,6 +105,12 @@ def test_global_search_grouped_case_insensitive(client):
     hit_deal = client.get("/api/search?q=telemetry").json()
     assert any(d["name"] == "Warehouse Telemetry Rollout" for d in hit_deal["deals"])
 
+    # SQL LIKE wildcard characters are matched literally, not as wildcards
+    wildcard_pct = client.get("/api/search?q=%25").json()
+    assert wildcard_pct == {"organizations": [], "contacts": [], "deals": []}
+    wildcard_under = client.get("/api/search?q=_").json()
+    assert wildcard_under == {"organizations": [], "contacts": [], "deals": []}
+
 
 def test_health_endpoint(client):
     res = client.get("/api/health")

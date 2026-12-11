@@ -9,7 +9,7 @@ This document specifies the functional requirements, data model, API contract, v
 ### In scope
 
 - Single-user local sales CRM running on the user's computer with persistent SQLite storage.
-- Five sections: **Dashboard**, **Organizations**, **Contacts**, **Deals**, and **Pipeline**.
+- Six sections: **Dashboard**, **Organizations**, **Contacts**, **Deals**, **Pipeline**, and **Activities**.
 - Four record types: **Organization**, **Contact**, **Deal**, and **Activity** (including read-only system stage-change entries).
 - Top-bar global search plus per-table search, column sorting, and Contact status filtering.
 - Full create, edit, and confirmed delete flows with exact cascade and unlink rules.
@@ -80,17 +80,17 @@ Prefer mature, well-supported libraries over custom code:
 
 ### Local runtime and database isolation
 
-- Backend serves JSON API at `http://127.0.0.1:8000/api`.
-- Frontend Vite dev server runs at `http://localhost:5173` and proxies `/api` requests to the backend.
+- Backend serves JSON API at `http://127.0.0.1:8001/api` by default (overridable via `API_PORT`).
+- Frontend Vite dev server runs at `http://localhost:5173` (loopback `127.0.0.1` by default, opt-in LAN via `VITE_HOST`) and proxies `/api` requests to the backend.
 - Database connection is controlled by `DATABASE_URL` (supporting future Supabase Postgres), falling back to local SQLite via `ACCOUNTABLE_DB_PATH` (default `backend/data/accountable.db`).
 - On SQLite engines, `PRAGMA foreign_keys = ON` is enabled via a SQLAlchemy Core engine connect event (no raw SQL queries in application logic; foreign key enforcement and transaction integrity are handled cleanly in the service layer).
-- All backend tests (`pytest`) and browser tests (`e2e/`) point `ACCOUNTABLE_DB_PATH` to a dedicated temporary database file so running `npm test` never alters the user's data.
+- All backend tests (`pytest`) and browser tests (`e2e/`) unset `DATABASE_URL` and point `ACCOUNTABLE_DB_PATH` to a dedicated temporary database file so running `npm test` never alters the user's data.
 
 ### Root npm scripts (Mac, Linux, Windows)
 
-- `npm run dev`: Starts FastAPI (`uv run uvicorn backend.app.main:app --reload --port 8000`) and Vite (`npm --workspace frontend run dev`) together.
+- `npm run dev`: Runs `scripts/run-dev.mjs` to start FastAPI (`uv run uvicorn backend.app.main:app --reload --host 127.0.0.1 --port ${API_PORT:-8001}`) and Vite (`npm --workspace frontend run dev`) together.
 - `npm run seed`: Resets the configured SQLite database to the sample dataset (`uv run python -m backend.app.seed --reset`).
-- `npm test`: Runs backend `pytest`, frontend `vitest run`, and Playwright E2E tests sequentially and exits non-zero if any suite fails.
+- `npm test`: Runs `scripts/run-tests.mjs` to execute backend `pytest`, frontend `vitest run`, and Playwright E2E tests sequentially and exit non-zero if any suite fails.
 
 ---
 
@@ -267,10 +267,12 @@ Base path: `/api`. All request and response bodies are UTF-8 JSON. Validation er
       "open_pipeline_value": 245000,
       "open_expected_revenue": 112500,
       "open_deal_count": 14,
+      "overdue_open_deals": 3,
       "won_revenue_12m": 310000,
       "won_deals_12m": 9,
       "open_follow_ups": 8,
-      "overdue_follow_ups": 3
+      "overdue_follow_ups": 3,
+      "due_today_follow_ups": 2
     },
     "monthly_won": [
       { "month": "2026-01", "label": "Jan 2026", "deals_won": 1, "revenue_won": 28000 }
@@ -300,7 +302,7 @@ Base path: `/api`. All request and response bodies are UTF-8 JSON. Validation er
 
 ### 4.2 Organizations
 
-- `GET /api/organizations` — returns list with computed `contact_count`, `deal_count`, and `open_deal_value`.
+- `GET /api/organizations` — returns list with computed `contact_count`, `deal_count`, `open_deal_count`, and `open_deal_value`.
 - `POST /api/organizations` — creates organization (`201`). Validates non-empty `name`.
 - `GET /api/organizations/{id}` — returns organization plus `contacts` list, `deals` list, and rolled-up deduplicated `timeline` across all of the organization's contacts and deals.
 - `PATCH /api/organizations/{id}` — updates fields (`200`).

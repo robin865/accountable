@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { Deal, DealStage } from "../../types/crm";
@@ -11,10 +10,7 @@ interface PipelineColumnProps {
   onAddDeal: (stage: DealStage) => void;
 }
 
-const WON_COLLAPSE_LIMIT = 3;
-
 export function PipelineColumn({ stage, deals, onAddDeal }: PipelineColumnProps) {
-  const [showAllWon, setShowAllWon] = useState(false);
   const { setNodeRef, isOver } = useDroppable({
     id: `col-${stage}`,
     data: { stage },
@@ -22,14 +18,6 @@ export function PipelineColumn({ stage, deals, onAddDeal }: PipelineColumnProps)
 
   const totalValue = deals.reduce((sum, d) => sum + d.value, 0);
   const expectedRevenue = deals.reduce((sum, d) => sum + d.expected_revenue, 0);
-
-  const isCollapsedWon =
-    stage === "Won" && !showAllWon && deals.length > WON_COLLAPSE_LIMIT;
-  const visibleDeals = isCollapsedWon
-    ? deals.slice(0, WON_COLLAPSE_LIMIT)
-    : deals;
-  const hiddenDeals = isCollapsedWon ? deals.slice(WON_COLLAPSE_LIMIT) : [];
-  const hiddenTotal = hiddenDeals.reduce((sum, d) => sum + d.value, 0);
 
   return (
     <div
@@ -74,37 +62,15 @@ export function PipelineColumn({ stage, deals, onAddDeal }: PipelineColumnProps)
       </div>
 
       <SortableContext
-        items={visibleDeals.map((d) => `deal-${d.id}`)}
+        items={deals.map((d) => `deal-${d.id}`)}
         strategy={verticalListSortingStrategy}
       >
-        {visibleDeals.length === 0 ? (
+        {deals.length === 0 ? (
           <div className="col-empty">Drop a deal here</div>
         ) : (
-          visibleDeals.map((deal) => <DealCard key={deal.id} deal={deal} />)
+          deals.map((deal) => <DealCard key={deal.id} deal={deal} />)
         )}
       </SortableContext>
-
-      {isCollapsedWon && (
-        <button
-          type="button"
-          className="won-summary-chip mono"
-          aria-expanded={false}
-          onClick={() => setShowAllWon(true)}
-        >
-          + {hiddenDeals.length} earlier won
-          <br />({formatCurrency(hiddenTotal)})
-        </button>
-      )}
-      {stage === "Won" && showAllWon && deals.length > WON_COLLAPSE_LIMIT && (
-        <button
-          type="button"
-          className="won-summary-chip"
-          aria-expanded={true}
-          onClick={() => setShowAllWon(false)}
-        >
-          Show fewer won
-        </button>
-      )}
     </div>
   );
 }

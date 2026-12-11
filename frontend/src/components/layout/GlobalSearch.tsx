@@ -21,6 +21,7 @@ export function GlobalSearch() {
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<GlobalSearchResult | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
@@ -35,22 +36,33 @@ export function GlobalSearch() {
     const trimmed = query.trim();
     if (!trimmed) {
       setResults(null);
+      setSearchError(null);
       setOpen(false);
       setActiveIndex(-1);
       return;
     }
+    let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
         const data = await crmApi.search(trimmed);
+        if (cancelled) return;
+        setSearchError(null);
         setResults(data);
         setOpen(true);
         setActiveIndex(-1);
-      } catch {
-        setResults({ organizations: [], contacts: [], deals: [] });
+      } catch (err) {
+        if (cancelled) return;
+        setResults(null);
+        setSearchError(
+          err instanceof Error ? err.message : "Could not complete search."
+        );
         setOpen(true);
       }
     }, 150);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [query]);
 
   useEffect(() => {
@@ -142,7 +154,11 @@ export function GlobalSearch() {
 
       {open && (
         <div className="search-dropdown" role="listbox" aria-label="Search results">
-          {flatHits.length === 0 ? (
+          {searchError ? (
+            <div className="search-empty field-error" role="alert">
+              {searchError}
+            </div>
+          ) : flatHits.length === 0 ? (
             <div className="search-empty">No matching records</div>
           ) : (
             groups.map((groupName) => {

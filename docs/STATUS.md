@@ -9,7 +9,7 @@ Prerequisites: Node.js 24+ (26 LTS recommended) and `uv` (Python 3.12+).
    uv sync
    npm install
    ```
-2. Start the backend API (`http://127.0.0.1:8001`, override with `API_PORT`) and frontend (`http://localhost:5173`, bound on all local interfaces for WSL2/Windows browsers) together:
+2. Start the backend API (`http://127.0.0.1:8001`, override with `API_PORT`) and frontend (`http://localhost:5173`, bound to loopback `127.0.0.1` by default; set `VITE_HOST=true` to expose on LAN) together:
    ```bash
    npm run dev
    ```
@@ -31,7 +31,27 @@ Prerequisites: Node.js 24+ (26 LTS recommended) and `uv` (Python 3.12+).
   - **Phase 1**: Root `package.json` (`dev`, `seed`, `test`), `pyproject.toml` + `uv.lock`, `frontend/` workspace, Vite `/api` proxy, and locally bundled `@fontsource` offline fonts.
   - **Phase 2–3**: SQLAlchemy Core schema (`tables.py`, zero raw SQL), `db.py` (`DATABASE_URL` with `ACCOUNTABLE_DB_PATH` fallback), `deps.py`, date-relative `seed.py`, all domain services (stage probability/close-date rules, dense pipeline card ordering, deduplicated timelines, `< today` overdue rules, read-only `stage_change` entries, transactional cascade/unlink deletes), FastAPI `/api` routers, and 13 passing `pytest` tests.
   - **Phase 4–7**: Mockup 4 Midnight command rail shell, global search (`/` and `Ctrl/Cmd+K`), API error banner, TanStack Table data tables, Dashboard (geometric 5-stage funnel, 2×2 KPI bento, Recharts monthly revenue line & deals won bar charts, inline follow-up completion, latest 10 recent activities with `View all` link), Organizations (with rolled-up contact & deal Activity Timeline), Contacts & Deals list/detail views with duplicate warnings and timelines, dedicated global `/activities` page (filterable by type, organization, follow-up status, and search), and six-column `@dnd-kit` Pipeline board with unified stage-mix meter and live totals.
-  - **Phase 8**: 16 passing `pytest` backend tests (including edge cases, org rolled-up timelines, global activity filters, and a 500-deal / 2,000-activity scale/latency test), 20 passing Vitest frontend unit tests, 8 passing Playwright E2E browser suites (including Pipeline drag-failure rollback, reopening Won deals, org rolled-up timelines, global Activities filtering, activity edit/delete, and global search keyboard navigation), live browser visual inspection and Mockup 4 parity polish with zero console errors and zero external network requests, and `npm test` documented in `AGENTS.md` with full suite runner in `scripts/run-tests.mjs`.
+  - **Phase 8**: 16 passing `pytest` backend tests (including edge cases, org rolled-up timelines, global activity filters, date/timestamp/URL validation, search wildcard escaping, position compaction, and a 500-deal / 2,000-activity scale/latency test), 23 passing Vitest frontend unit tests, 8 passing Playwright E2E browser suites (including Pipeline drag-failure rollback, Escape drag-cancel rollback, reopening Won deals, org rolled-up timelines, global Activities filtering, activity edit/delete, global search keyboard navigation, duplicate org/email warnings, unsafe URL validation, and `npm run seed` reset), live browser visual inspection and Mockup 4 parity polish with zero console errors and zero external network requests, and `npm test` documented in `AGENTS.md` with full suite runner in `scripts/run-tests.mjs`.
+
+## Review findings (`mvp` vs `robin_main`)
+
+Tracked from `docs/REVIEW.md` review:
+
+- [x] **Organizations "Open deals" count**: Added `open_deal_count` in backend organization schemas/services and updated `OrganizationsPage` to display `open_deal_count` under `Open deals`.
+- [x] **Playwright DB isolation**: Updated `e2e/playwright.config.ts` to omit `DATABASE_URL` from backend env and added `e2e/global-teardown.ts` to remove temporary E2E SQLite files.
+- [x] **Pipeline drag cancel & round-trip state**: Added `onDragCancel` handler on `<DndContext>`, anchored optimistic stage mutations to the original unmodified deal (`originDealRef`), and restored `snapshot` on return-to-origin drops.
+- [x] **Pipeline `Won` column collapse**: Removed unspecified 3-card collapse in `PipelineColumn` and special-case `Won` drop index so every deal is visible and droppable anywhere in the column.
+- [x] **`DeleteConfirmDialog` error/stale state**: Cleared `impactText` on dialog open/error and disabled `Delete` whenever an impact error occurs or `impactText` is empty.
+- [x] **Date & timestamp validation**: Added `date.fromisoformat()` validation on calendar dates and strict ISO-8601 UTC normalization/validation on `occurred_at` (rejecting invalid dates and blank `PATCH` timestamps).
+- [x] **Organization delete position compaction**: Updated `delete_organization()` to compact `deals.position` for all affected stages.
+- [x] **Async search/filter races & silent search errors**: Added stale-response cancellation to `GlobalSearch` and `ActivitiesPage` (with search debounce), and surfaced search errors with `role="alert"` instead of "No matching records".
+- [x] **Global search `LIKE` escaping**: Enabled `autoescape=True` on all `.contains()` calls in `backend/app/services/search.py`.
+- [x] **Stored XSS on organization website**: Enforced `http://`/`https://` URL validation in backend schemas and `OrganizationFormModal`, added `getSafeExternalUrl()` before rendering `<a href>`, and switched links to `rel="noopener noreferrer"`.
+- [x] **Vite LAN exposure**: Changed `frontend/vite.config.ts` default host to `127.0.0.1` (opt-in `VITE_HOST=true` for LAN).
+- [x] **Permission hook gaps (skipped per user)**: Left `.github/hooks/permissions.py` and `.github/hooks/permissions.json` unchanged as requested.
+- [x] **`ActivityFormModal` & Contact detail deals**: Added `Occurred at` (`datetime-local`) input to `ActivityFormModal` and scoped `ContactDetailPage` new-activity deals to `contact.deals`.
+- [x] **Missing E2E coverage**: Added `/activities` to `dashboard.spec.ts` route sweep, expanded `validation-and-seed.spec.ts` with unsafe URL validation, duplicate contact email warning, and `npm run seed` reset verification, and added `Escape` drag-cancel verification to `pipeline.spec.ts`.
+- [x] **Spec/plan & code nits**: Synced port `8001`, six sections, dashboard KPI fields, `open_deal_count`, and helper/script files in `docs/spec.md` & `docs/plan.md`; replaced `server_default="0"` with `sqlalchemy.false()` in `backend/app/tables.py`; removed unused `local_today_iso` import in `backend/app/services/dashboard.py` and invalid `"notes"` key in `backend/tests/test_performance.py`.
 
 ## Next (post-MVP)
 

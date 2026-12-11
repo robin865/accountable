@@ -8,7 +8,6 @@ from backend.app.services.activities import enrich_activities
 from backend.app.services.common import (
     calc_expected_revenue,
     is_deal_overdue,
-    local_today_iso,
 )
 from backend.app.tables import FUNNEL_STAGES, OPEN_STAGES, activities, deals
 

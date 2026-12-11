@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Activity, Contact, Deal, UserActivityType } from "../../types/crm";
+import {
+  fromDatetimeLocalValue,
+  toDatetimeLocalValue,
+} from "../../utils/format";
 import { Modal } from "../common/Modal";
 
 interface ActivityFormModalProps {
@@ -15,6 +19,7 @@ interface ActivityFormModalProps {
     contact_id: number | null;
     deal_id: number | null;
     description: string;
+    occurred_at?: string | null;
     follow_up_date: string | null;
     is_done: boolean;
   }) => Promise<void>;
@@ -34,6 +39,7 @@ export function ActivityFormModal({
   const [description, setDescription] = useState("");
   const [contactId, setContactId] = useState<string>("");
   const [dealId, setDealId] = useState<string>("");
+  const [occurredAt, setOccurredAt] = useState("");
   const [followUpDate, setFollowUpDate] = useState("");
   const [isDone, setIsDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +52,7 @@ export function ActivityFormModal({
       setDescription(initial.description);
       setContactId(initial.contact_id ? String(initial.contact_id) : "");
       setDealId(initial.deal_id ? String(initial.deal_id) : "");
+      setOccurredAt(toDatetimeLocalValue(initial.occurred_at));
       setFollowUpDate(initial.follow_up_date ?? "");
       setIsDone(initial.is_done);
     } else {
@@ -53,6 +60,7 @@ export function ActivityFormModal({
       setDescription("");
       setContactId(defaultContactId ? String(defaultContactId) : "");
       setDealId(defaultDealId ? String(defaultDealId) : "");
+      setOccurredAt(toDatetimeLocalValue());
       setFollowUpDate("");
       setIsDone(false);
     }
@@ -70,6 +78,12 @@ export function ActivityFormModal({
       return;
     }
 
+    const parsedOccurredAt = fromDatetimeLocalValue(occurredAt);
+    if (occurredAt.trim() && !parsedOccurredAt) {
+      setError("Occurred at must be a valid date and time.");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -78,6 +92,7 @@ export function ActivityFormModal({
         description: description.trim(),
         contact_id: contactId ? Number(contactId) : null,
         deal_id: dealId ? Number(dealId) : null,
+        ...(parsedOccurredAt ? { occurred_at: parsedOccurredAt } : {}),
         follow_up_date: followUpDate.trim() || null,
         is_done: followUpDate.trim() ? isDone : false,
       });
@@ -111,12 +126,12 @@ export function ActivityFormModal({
               </select>
             </div>
             <div className="field">
-              <label htmlFor="act-followup">Follow-up date</label>
+              <label htmlFor="act-occurred-at">Occurred at</label>
               <input
-                id="act-followup"
-                type="date"
-                value={followUpDate}
-                onChange={(e) => setFollowUpDate(e.target.value)}
+                id="act-occurred-at"
+                type="datetime-local"
+                value={occurredAt}
+                onChange={(e) => setOccurredAt(e.target.value)}
               />
             </div>
           </div>
@@ -163,6 +178,16 @@ export function ActivityFormModal({
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="act-followup">Follow-up date</label>
+            <input
+              id="act-followup"
+              type="date"
+              value={followUpDate}
+              onChange={(e) => setFollowUpDate(e.target.value)}
+            />
           </div>
 
           {followUpDate && (

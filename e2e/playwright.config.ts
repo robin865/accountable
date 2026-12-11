@@ -3,13 +3,25 @@ import os from "node:os";
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const testDbPath = path.join(os.tmpdir(), `accountable-e2e-${process.pid}.db`);
-if (fs.existsSync(testDbPath)) {
+const isMainConfigLoad = !process.env.ACCOUNTABLE_E2E_DB_PATH;
+const testDbPath =
+  process.env.ACCOUNTABLE_E2E_DB_PATH ||
+  path.join(os.tmpdir(), `accountable-e2e-${process.pid}.db`);
+process.env.ACCOUNTABLE_E2E_DB_PATH = testDbPath;
+if (isMainConfigLoad && fs.existsSync(testDbPath)) {
   fs.unlinkSync(testDbPath);
 }
 
 const API_PORT = 8123;
 const WEB_PORT = 5174;
+
+const backendEnv: Record<string, string> = {};
+for (const [k, v] of Object.entries(process.env)) {
+  if (v !== undefined && k !== "DATABASE_URL") {
+    backendEnv[k] = v;
+  }
+}
+backendEnv.ACCOUNTABLE_DB_PATH = testDbPath;
 
 function detectBrowserLaunch(): { channel?: string; executablePath?: string } {
   const candidates = [
@@ -35,6 +47,7 @@ const repoRoot = path.resolve(__dirname, "..");
 
 export default defineConfig({
   testDir: "./tests",
+  globalTeardown: "./global-teardown.ts",
   workers: 1,
   fullyParallel: false,
   timeout: 45_000,
@@ -56,10 +69,7 @@ export default defineConfig({
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       reuseExistingServer: false,
       timeout: 60_000,
-      env: {
-        ...process.env,
-        ACCOUNTABLE_DB_PATH: testDbPath,
-      },
+      env: backendEnv,
     },
     {
       command: `npm --workspace frontend run dev -- --port ${WEB_PORT} --strictPort`,

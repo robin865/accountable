@@ -119,6 +119,7 @@ export function PipelinePage() {
 
   const snapshotRef = useRef<StageMap | null>(null);
   const originRef = useRef<{ stage: DealStage; index: number } | null>(null);
+  const originDealRef = useRef<Deal | null>(null);
   const latestMapRef = useRef<StageMap>(dealsByStage);
   latestMapRef.current = dealsByStage;
 
@@ -160,9 +161,21 @@ export function PipelinePage() {
     if (dealId === null) return;
     const loc = findDealLocation(latestMapRef.current, dealId);
     if (!loc) return;
+    const originalDeal = latestMapRef.current[loc.stage][loc.index];
     snapshotRef.current = latestMapRef.current;
     originRef.current = loc;
-    setActiveDeal(latestMapRef.current[loc.stage][loc.index]);
+    originDealRef.current = originalDeal;
+    setActiveDeal(originalDeal);
+  }
+
+  function handleDragCancel() {
+    if (snapshotRef.current) {
+      setDealsByStage(snapshotRef.current);
+    }
+    snapshotRef.current = null;
+    originRef.current = null;
+    originDealRef.current = null;
+    setActiveDeal(null);
   }
 
   function handleDragOver(event: DragOverEvent) {
@@ -181,7 +194,7 @@ export function PipelinePage() {
     let overIndex = 0;
 
     if (colStage) {
-      overIndex = colStage === "Won" ? 0 : currentMap[colStage].length;
+      overIndex = currentMap[colStage].length;
     } else if (overDealId !== null) {
       const overLoc = findDealLocation(currentMap, overDealId);
       if (!overLoc) return;
@@ -194,10 +207,8 @@ export function PipelinePage() {
     setDealsByStage((prev) => {
       const srcLoc = findDealLocation(prev, activeId);
       if (!srcLoc || srcLoc.stage === overStage) return prev;
-      const moved = applyOptimisticStageFields(
-        prev[srcLoc.stage][srcLoc.index],
-        overStage!
-      );
+      const baseDeal = originDealRef.current ?? prev[srcLoc.stage][srcLoc.index];
+      const moved = applyOptimisticStageFields(baseDeal, overStage!);
       const nextSrc = prev[srcLoc.stage].filter((d) => d.id !== activeId);
       const nextDest = [...prev[overStage!]];
       const clampedIdx = Math.max(0, Math.min(overIndex, nextDest.length));
@@ -217,8 +228,10 @@ export function PipelinePage() {
     const activeId = parseDealId(active.id);
     const snapshot = snapshotRef.current;
     const origin = originRef.current;
+    const originalDeal = originDealRef.current;
     snapshotRef.current = null;
     originRef.current = null;
+    originDealRef.current = null;
 
     if (activeId === null || !snapshot || !origin) return;
     if (!over) {
@@ -252,28 +265,23 @@ export function PipelinePage() {
         targetIndex = overLoc.index;
       }
     } else if (colStage && colStage !== activeLoc.stage) {
-      const moved = applyOptimisticStageFields(
-        finalMap[activeLoc.stage][activeLoc.index],
-        colStage
-      );
+      const baseDeal = originalDeal ?? finalMap[activeLoc.stage][activeLoc.index];
+      const moved = applyOptimisticStageFields(baseDeal, colStage);
       const nextSrc = finalMap[activeLoc.stage]
         .filter((d) => d.id !== activeId)
         .map((d, idx) => ({ ...d, position: idx }));
-      const nextDestRaw =
-        colStage === "Won"
-          ? [moved, ...finalMap[colStage]]
-          : [...finalMap[colStage], moved];
-      const nextDest = nextDestRaw.map((d, idx) => ({
+      const nextDest = [...finalMap[colStage], moved].map((d, idx) => ({
         ...d,
         position: idx,
       }));
       finalMap = { ...finalMap, [activeLoc.stage]: nextSrc, [colStage]: nextDest };
       setDealsByStage(finalMap);
       targetStage = colStage;
-      targetIndex = colStage === "Won" ? 0 : nextDest.length - 1;
+      targetIndex = nextDest.length - 1;
     }
 
     if (targetStage === origin.stage && targetIndex === origin.index) {
+      setDealsByStage(snapshot);
       return;
     }
 
@@ -320,6 +328,7 @@ export function PipelinePage() {
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
       >
         <section className="pipeline-board" aria-label="Six stage columns">
           {DEAL_STAGES.map((stage) => (

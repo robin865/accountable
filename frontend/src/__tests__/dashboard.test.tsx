@@ -101,8 +101,7 @@ describe("Dashboard components", () => {
     expect(screen.getByText("All caught up")).toBeInTheDocument();
   });
 
-  it("collapses earlier Won deals beyond 3 and expands on click", async () => {
-    const user = userEvent.setup();
+  it("renders all Won deals in the PipelineColumn without hiding earlier deals", () => {
     const wonDeals: Deal[] = [1, 2, 3, 4, 5].map((id) => ({
       id,
       name: `Won Deal ${id}`,
@@ -131,13 +130,8 @@ describe("Dashboard components", () => {
 
     expect(screen.getByTestId("col-count-Won")).toHaveTextContent("5");
     expect(screen.getByTestId("col-total-Won")).toHaveTextContent("$50,000");
-    expect(screen.queryByText("Won Deal 5")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /\+ 2 earlier won/i }));
+    expect(screen.getByText("Won Deal 1")).toBeInTheDocument();
     expect(screen.getByText("Won Deal 5")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /show fewer won/i }));
-    expect(screen.queryByText("Won Deal 5")).not.toBeInTheDocument();
   });
 
   it("renders WonChartsRow cleanly when all months have zero won deals", () => {

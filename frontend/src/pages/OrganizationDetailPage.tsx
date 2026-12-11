@@ -9,7 +9,7 @@ import type {
   Organization,
   OrganizationDetail,
 } from "../types/crm";
-import { formatCurrency } from "../utils/format";
+import { formatCurrency, getSafeExternalUrl } from "../utils/format";
 import { AppShell } from "../components/layout/AppShell";
 import { OverdueBadge, StageBadge, StatusBadge } from "../components/common/Badges";
 import { DeleteConfirmDialog } from "../components/common/DeleteConfirmDialog";
@@ -135,13 +135,21 @@ export function OrganizationDetailPage() {
               <div>
                 <div className="meta-item-label">Website</div>
                 <div className="meta-item-val">
-                  {org.website ? (
-                    <a href={org.website} target="_blank" rel="noreferrer">
-                      {org.website}
-                    </a>
-                  ) : (
-                    "—"
-                  )}
+                  {(() => {
+                    const safeUrl = getSafeExternalUrl(org.website);
+                    if (safeUrl) {
+                      return (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {org.website}
+                        </a>
+                      );
+                    }
+                    return org.website || "—";
+                  })()}
                 </div>
               </div>
               <div>

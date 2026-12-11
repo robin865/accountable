@@ -249,7 +249,10 @@ def update_activity(conn: Connection, activity_id: int, data: dict) -> dict:
             raise BusinessRuleError("Description is required")
         updates["description"] = desc_text
     if "occurred_at" in data and data["occurred_at"] is not None:
-        updates["occurred_at"] = data["occurred_at"].strip()
+        cleaned_ts = data["occurred_at"].strip()
+        if not cleaned_ts:
+            raise BusinessRuleError("Occurred at must be a valid ISO-8601 timestamp")
+        updates["occurred_at"] = cleaned_ts
     if "follow_up_date" in data:
         updates["follow_up_date"] = clean_optional(data["follow_up_date"])
     if "is_done" in data and data["is_done"] is not None:

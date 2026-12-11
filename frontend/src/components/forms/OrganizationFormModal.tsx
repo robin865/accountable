@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Organization } from "../../types/crm";
-import { findDuplicateOrganization } from "../../utils/format";
+import { findDuplicateOrganization, getSafeExternalUrl } from "../../utils/format";
 import { DuplicateWarning } from "../common/DuplicateWarning";
 import { Modal } from "../common/Modal";
 
@@ -49,6 +49,10 @@ export function OrganizationFormModal({
     e.preventDefault();
     if (!name.trim()) {
       setError("Organization name is required.");
+      return;
+    }
+    if (website.trim() && !getSafeExternalUrl(website)) {
+      setError("Website must be a valid http:// or https:// URL.");
       return;
     }
     setSaving(true);

@@ -12,11 +12,14 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 - `.gitignore` — verify local SQLite files and Playwright/Vite artifacts remain ignored (already covers `*.db`, `node_modules/`, `.venv/`, `playwright-report/`, `test-results/`; add `backend/data/*.db` if needed for clarity).
 - *(Unchanged)* `README.md` is left untouched per `docs/TECH_STACK.md`.
 
-### New root configuration files
+### New root configuration and script files
 
 - `package.json` — npm workspace (`frontend`) and cross-platform root scripts (`dev`, `seed`, `test`) plus `concurrently` and `@playwright/test` dev dependencies.
 - `package-lock.json` — generated lockfile for root and `frontend` workspace.
 - `pyproject.toml` and `uv.lock` — Python 3.12 project managed by `uv` (FastAPI, Uvicorn, SQLAlchemy 2.x, Pydantic v2, pytest, httpx).
+- `scripts/run-dev.mjs` and `scripts/run-tests.mjs` — cross-platform Node runners for `npm run dev` (configurable `API_PORT`, default `8001`) and sequential `npm test`.
+- `docs/mockups/` — design exploration mockups (`01-*` through `04-*`, with Mockup 4 selected as the visual template).
+- `.github/hooks/permissions.json` and `.github/hooks/permissions.py` — project Copilot CLI pre-tool-use permission hook.
 
 ### New backend files (`backend/`)
 
@@ -28,7 +31,8 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 - `backend/app/schemas.py` — Pydantic v2 request, response, delete-impact, dashboard, and global search schemas plus validation rules (whole USD `value >= 0`, `0 <= probability <= 100`, required fields, activity link rule).
 - `backend/app/seed.py` — date-relative deterministic sample data generator (8 organizations, 18 contacts, 24 deals across all 6 stages, 28+ activities including overdue/today/upcoming follow-ups, dual-linked activities, and sample stage changes) plus CLI `--reset` entrypoint and startup auto-seed helper.
 - `backend/app/services/__init__.py`
-- `backend/app/services/organizations.py` — list with counts/open deal value, detail with contacts/deals/rolled-up timeline, CRUD, delete-impact preview, transactional cascade delete.
+- `backend/app/services/common.py` — shared domain exceptions (`NotFoundError`, `BusinessRuleError`) and date/currency/overdue helpers.
+- `backend/app/services/organizations.py` — list with counts (`contact_count`, `deal_count`, `open_deal_count`) and `open_deal_value`, detail with contacts/deals/rolled-up timeline, CRUD, delete-impact preview, transactional cascade delete (with stage position compaction).
 - `backend/app/services/contacts.py` — list with status/org filters, detail with org/deals/deduplicated timeline, CRUD (unlinking mismatched deals on org change), delete-impact preview, transactional unlink/delete.
 - `backend/app/services/deals.py` — list with expected revenue/overdue flag, detail with timeline, CRUD with stage-change probability/close-date/read-only audit rules, atomic `move` reordering with dense `position` compaction, delete-impact preview, transactional unlink/delete.
 - `backend/app/services/activities.py` — list/filter global activities (type, organization, contact, deal, follow-up status, search), create/edit/delete user activities, inline `is_done` toggle, `400` guard against editing/deleting `is_system` stage-change entries.
@@ -51,11 +55,12 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 - `backend/tests/test_activities_and_timelines.py`
 - `backend/tests/test_dashboard_and_search.py`
 - `backend/tests/test_seed.py`
+- `backend/tests/test_performance.py` — 500-deal / 2,000-activity latency and scale verification.
 
 ### New frontend files (`frontend/`)
 
 - `frontend/package.json` — React, TypeScript, Vite, React Router, TanStack Table, Recharts, `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `lucide-react`, `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono`, Vitest, Testing Library, jsdom.
-- `frontend/tsconfig.json`, `frontend/vite.config.ts` (API proxy to `127.0.0.1:8000` and Vitest config), `frontend/index.html`.
+- `frontend/tsconfig.json`, `frontend/vite.config.ts` (API proxy to `127.0.0.1:8001` or `API_PORT`, loopback host by default, and Vitest config), `frontend/index.html`.
 - `frontend/src/main.tsx` — mounts app and imports locally bundled `@fontsource` fonts (no external CDN requests).
 - `frontend/src/App.tsx` — React Router routes (`/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id`, `/pipeline`, `/activities`).
 - `frontend/src/styles/tokens.css` and `frontend/src/styles/global.css` — Mockup 4 brand tokens (`#F0F4F5` canvas, `#FFFFFF` borderless rounded panels, Midnight `#073B4C` command rail with Sea Mist `#CDD8DB` links, Sea Green/Marigold/Coral/Cerulean/Raspberry palette, darkened `#048A67`/`#9A6B00` text variants, `JetBrains Mono` tabular figures, no single-edge borders, no gradient fills).
@@ -98,7 +103,7 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 
 ### New end-to-end test files (`e2e/`)
 
-- `e2e/playwright.config.ts` — launches backend (pointing `ACCOUNTABLE_DB_PATH` to a fresh temporary test DB) and frontend automatically via `webServer`, targeting installed Chrome/Chromium at `1440x900` (`>= 1280px`).
+- `e2e/playwright.config.ts` and `e2e/global-teardown.ts` — launches backend (unsetting `DATABASE_URL` and pointing `ACCOUNTABLE_DB_PATH` to a fresh temporary test DB cleaned up on teardown) and frontend automatically via `webServer`, targeting installed Chrome/Chromium at `1440x900` (`>= 1280px`).
 - `e2e/tests/dashboard.spec.ts`
 - `e2e/tests/crud-and-search.spec.ts`
 - `e2e/tests/deletions.spec.ts`

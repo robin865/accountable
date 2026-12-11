@@ -67,4 +67,44 @@ describe("DeleteConfirmDialog", () => {
       ).toBeInTheDocument();
     });
   });
+
+  it("clears stale impact text and disables Delete when loading impact fails", async () => {
+    const spy = vi
+      .spyOn(crmApi, "getDealDeleteImpact")
+      .mockResolvedValueOnce({ activities_to_delete: 2, activities_to_unlink: 0 })
+      .mockRejectedValueOnce(new Error("Backend unreachable"));
+
+    const { rerender } = render(
+      <DeleteConfirmDialog
+        open={true}
+        resource="deal"
+        recordId={1}
+        recordName="First Deal"
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Deleting First Deal/i)).toBeInTheDocument();
+    });
+
+    rerender(
+      <DeleteConfirmDialog
+        open={true}
+        resource="deal"
+        recordId={2}
+        recordName="Second Deal"
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Backend unreachable")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Deleting First Deal/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
 });

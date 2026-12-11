@@ -19,6 +19,7 @@ export interface Organization {
   updated_at: string;
   contact_count: number;
   deal_count: number;
+  open_deal_count: number;
   open_deal_value: number;
 }
 

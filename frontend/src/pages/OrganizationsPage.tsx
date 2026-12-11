@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Pencil, Trash2 } from "lucide-react";
 import { crmApi } from "../api/crm";
 import type { Organization } from "../types/crm";
-import { formatCurrency } from "../utils/format";
+import { formatCurrency, getSafeExternalUrl } from "../utils/format";
 import { AppShell } from "../components/layout/AppShell";
 import { DataTable } from "../components/common/DataTable";
 import { DeleteConfirmDialog } from "../components/common/DeleteConfirmDialog";
@@ -54,19 +54,22 @@ export function OrganizationsPage() {
       {
         accessorKey: "website",
         header: "Website",
-        cell: ({ row }) =>
-          row.original.website ? (
-            <a
-              href={row.original.website}
-              target="_blank"
-              rel="noreferrer"
-              style={{ fontSize: 13 }}
-            >
-              {row.original.website}
-            </a>
-          ) : (
-            "—"
-          ),
+        cell: ({ row }) => {
+          const safeUrl = getSafeExternalUrl(row.original.website);
+          if (safeUrl) {
+            return (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: 13 }}
+              >
+                {row.original.website}
+              </a>
+            );
+          }
+          return row.original.website || "—";
+        },
       },
       {
         accessorKey: "contact_count",
@@ -80,7 +83,7 @@ export function OrganizationsPage() {
         header: "Open deals",
         cell: ({ row }) => (
           <span className="mono">
-            {formatCurrency(row.original.open_deal_value)} ({row.original.deal_count})
+            {formatCurrency(row.original.open_deal_value)} ({row.original.open_deal_count})
           </span>
         ),
       },

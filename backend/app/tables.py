@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    false,
 )
 
 CONTACT_STATUSES = ("lead", "qualified", "customer")
@@ -87,13 +88,13 @@ activities = Table(
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("type", String(20), nullable=False),
-    Column("is_system", Boolean, nullable=False, server_default="0"),
+    Column("is_system", Boolean, nullable=False, server_default=false()),
     Column("contact_id", Integer, ForeignKey("contacts.id"), nullable=True),
     Column("deal_id", Integer, ForeignKey("deals.id"), nullable=True),
     Column("description", Text, nullable=False),
     Column("occurred_at", String(32), nullable=False),
     Column("follow_up_date", String(10), nullable=True),
-    Column("is_done", Boolean, nullable=False, server_default="0"),
+    Column("is_done", Boolean, nullable=False, server_default=false()),
     Column("created_at", String(32), nullable=False),
     Column("updated_at", String(32), nullable=False),
     CheckConstraint("contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_has_link"),
