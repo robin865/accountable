@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { KpiBentoGrid } from "../components/dashboard/KpiBentoGrid";
 import { FollowUpsTable } from "../components/dashboard/FollowUpsTable";
 import { SalesFunnelCard } from "../components/dashboard/SalesFunnelCard";
+import { RecentActivityList } from "../components/dashboard/RecentActivityList";
 import { WonChartsRow } from "../components/dashboard/WonChartsRow";
 import { PipelineColumn } from "../components/pipeline/PipelineColumn";
 import type {
@@ -148,5 +149,15 @@ describe("Dashboard components", () => {
     expect(screen.getByText("Monthly revenue won")).toBeInTheDocument();
     expect(screen.getByText("Jan – Feb 2026")).toBeInTheDocument();
     expect(screen.getByText("0 won")).toBeInTheDocument();
+  });
+
+  it("renders RecentActivityList with a View all link to /activities", () => {
+    render(
+      <MemoryRouter>
+        <RecentActivityList activities={followUps} />
+      </MemoryRouter>
+    );
+    const viewAll = screen.getByRole("link", { name: "View all" });
+    expect(viewAll).toHaveAttribute("href", "/activities");
   });
 });

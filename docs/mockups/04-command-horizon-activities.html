@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1440, initial-scale=1.0" />
+  <title>Accountable — Activities (Command Horizon)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --page: #F0F4F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F5F8F9;
+      --tray: #E6EEF0;
+      --ink: #073B4C;
+      --ink-muted: #4A6B76;
+      --ink-subtle: #6E8B94;
+      --sea-mist: #CDD8DB;
+      --primary: #06D6A0;
+      --secondary: #FFC145;
+      --info: #118AB2;
+      --alert: #EF476F;
+      --radius-xl: 16px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--page);
+      color: var(--ink);
+      line-height: 1.44;
+      min-width: 1280px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .layout { display: grid; grid-template-columns: 212px 1fr; min-height: 100vh; }
+    .rail {
+      background: var(--ink); color: var(--sea-mist); padding: 24px 14px 20px;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh;
+    }
+    .rail-brand { padding: 2px 10px 26px; }
+    .rail-brand-title { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em; }
+    .rail-dot { width: 12px; height: 12px; border-radius: 4px; background: var(--primary); }
+    .rail-sub { font-family: var(--font-serif); font-style: italic; font-size: 15px; color: var(--sea-mist); margin-top: 4px; opacity: 0.85; }
+    .rail-nav { display: flex; flex-direction: column; gap: 4px; }
+    .rail-link {
+      display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: var(--radius-md);
+      text-decoration: none; color: var(--sea-mist); font-size: 14px; font-weight: 500;
+    }
+    .rail-link.active { background: var(--primary); color: var(--ink); font-weight: 600; }
+    .rail-link svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .rail-meta { background: rgba(255, 255, 255, 0.06); border-radius: var(--radius-md); padding: 12px; font-size: 12px; color: var(--sea-mist); }
+    .rail-meta strong { display: block; color: #FFFFFF; font-size: 12.5px; margin-bottom: 2px; }
+    .workspace { padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .header-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    .header-title h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; }
+    .header-quote { font-family: var(--font-serif); font-style: italic; font-size: 17px; color: var(--ink-muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .search-box { position: relative; width: 310px; }
+    .search-box input {
+      width: 100%; background: var(--surface); border: none; border-radius: var(--radius-md);
+      padding: 10px 62px 10px 36px; font-family: var(--font-sans); font-size: 13.5px; color: var(--ink); outline: none;
+    }
+    .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink-subtle); }
+    .search-kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--page); color: var(--ink-muted); font-size: 11px; padding: 2px 6px; border-radius: 5px; }
+    .btn-primary {
+      background: var(--primary); color: var(--ink); border: none; border-radius: var(--radius-md);
+      padding: 10px 16px; font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .panel { background: var(--surface); border-radius: var(--radius-xl); padding: 22px 24px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .filter-input {
+      background: var(--surface-soft); border: none; border-radius: var(--radius-md);
+      padding: 9px 12px 9px 34px; font-size: 13.5px; width: 280px; color: var(--ink);
+    }
+    .filter-wrap { position: relative; }
+    .filter-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink-subtle); }
+    .segmented { display: inline-flex; background: var(--page); padding: 3px; border-radius: var(--radius-md); gap: 2px; }
+    .segmented button { border: none; background: transparent; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+    .segmented button.active { background: var(--surface); color: var(--ink); font-weight: 600; }
+    .toolbar-select {
+      background: var(--surface-soft); border: none; border-radius: var(--radius-md);
+      padding: 9px 12px; font-size: 13px; font-weight: 500; color: var(--ink);
+    }
+    .panel-meta { font-size: 12.5px; color: var(--ink-muted); }
+    .timeline { display: flex; flex-direction: column; gap: 7px; }
+    .tl-row {
+      display: grid; grid-template-columns: 78px 1fr auto; gap: 10px; align-items: start;
+      padding: 10px 12px; border-radius: 9px; background: var(--surface-soft);
+    }
+    .tl-desc { font-size: 13px; color: var(--ink); }
+    .tl-sub { font-size: 12px; color: var(--ink-muted); margin-top: 3px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tl-sub a { color: var(--info); text-decoration: none; font-weight: 500; }
+    .tl-sub a.org-link { color: var(--ink-muted); }
+    .tl-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .tl-time { font-size: 11.5px; color: var(--ink-subtle); }
+    .row-actions { display: flex; gap: 6px; }
+    .icon-btn { width: 28px; height: 28px; border: none; border-radius: 7px; background: var(--page); color: var(--ink); display: grid; place-items: center; font-size: 12px; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .pill-alert { background: var(--alert); color: #FFFFFF; }
+    .pill-marigold { background: var(--secondary); color: var(--ink); }
+    .pill-primary { background: var(--primary); color: var(--ink); }
+    .pill-info { background: var(--info); color: #FFFFFF; }
+    .pill-neutral { background: var(--tray); color: var(--ink); }
+    .pill-system { background: var(--page); color: var(--ink-muted); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="rail">
+      <div>
+        <div class="rail-brand">
+          <div class="rail-brand-title"><span class="rail-dot"></span>Accountable</div>
+          <div class="rail-sub">Daily sales desk</div>
+        </div>
+        <nav class="rail-nav" aria-label="Primary">
+          <a class="rail-link" href="04-command-horizon-dashboard.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            Dashboard
+          </a>
+          <a class="rail-link" href="04-command-horizon-organization-detail.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+            Organizations
+          </a>
+          <a class="rail-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+            Contacts
+          </a>
+          <a class="rail-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Deals
+          </a>
+          <a class="rail-link" href="04-command-horizon-pipeline.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="14" rx="1.5"/></svg>
+            Pipeline
+          </a>
+          <a class="rail-link active" href="04-command-horizon-activities.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            Activities
+          </a>
+        </nav>
+      </div>
+      <div class="rail-meta"><strong>Offline SQLite</strong>Dec 11, 2026</div>
+    </aside>
+
+    <main class="workspace">
+      <header class="header-bar">
+        <div class="header-title">
+          <h1>Activities</h1>
+          <div class="header-quote">Notes, calls, emails, and deal stage moves across the CRM.</div>
+        </div>
+        <div class="header-actions">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" placeholder="Search orgs, contacts, deals" />
+            <span class="search-kbd mono">Ctrl K</span>
+          </div>
+          <button class="btn-primary" type="button">+ Log activity</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="filter-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input class="filter-input" type="search" placeholder="Search activities, contacts, deals" />
+            </div>
+            <div class="segmented">
+              <button class="active" type="button">All</button>
+              <button type="button">Note</button>
+              <button type="button">Call</button>
+              <button type="button">Email</button>
+              <button type="button">Stage</button>
+            </div>
+            <select class="toolbar-select"><option>All organizations</option></select>
+            <select class="toolbar-select"><option>All follow-ups</option></select>
+          </div>
+          <span class="panel-meta mono">28 activities</span>
+        </div>
+
+        <div class="timeline">
+          <div class="tl-row">
+            <div><span class="pill pill-system">Stage</span></div>
+            <div>
+              <div class="tl-desc">Moved from Proposal to Negotiation</div>
+              <div class="tl-sub"><a href="#">Annual Grid Platform</a><a class="org-link" href="04-command-horizon-organization-detail.html">Clearwater Energy</a></div>
+            </div>
+            <div class="tl-right"><span class="tl-time mono">10:42</span></div>
+          </div>
+
+          <div class="tl-row">
+            <div><span class="pill pill-primary">Call</span></div>
+            <div>
+              <div class="tl-desc">Reviewed billing export fields with clinic operations team</div>
+              <div class="tl-sub"><a href="#">Patient Billing Sync</a><a href="#">Dr. Hannah Brooks</a><a class="org-link" href="#">Harborview Health</a></div>
+            </div>
+            <div class="tl-right">
+              <span class="tl-time mono">09:15</span>
+              <div class="row-actions"><button class="icon-btn" type="button">✎</button><button class="icon-btn" type="button">✕</button></div>
+            </div>
+          </div>
+
+          <div class="tl-row">
+            <div><span class="pill pill-info">Email</span></div>
+            <div>
+              <div class="tl-desc">Sent updated two-year license quote ($26,000)</div>
+              <div class="tl-sub"><a href="#">Multi-Site ERP Connector</a><a href="#">Nora Gallagher</a><a class="org-link" href="#">Alder Software</a><span class="mono">Follow-up 2026-12-14</span><span class="pill pill-neutral">Upcoming</span></div>
+            </div>
+            <div class="tl-right">
+              <span class="tl-time mono">Dec 10</span>
+              <div class="row-actions"><button class="icon-btn" type="button">✓</button><button class="icon-btn" type="button">✎</button><button class="icon-btn" type="button">✕</button></div>
+            </div>
+          </div>
+
+          <div class="tl-row">
+            <div><span class="pill pill-info">Email</span></div>
+            <div>
+              <div class="tl-desc">Walk through final pricing sheet before signature</div>
+              <div class="tl-sub"><a href="#">Annual Grid Platform</a><a href="#">David Okafor</a><a class="org-link" href="#">Clearwater Energy</a><span class="mono">Follow-up 2026-12-11</span><span class="pill pill-marigold">Due today</span></div>
+            </div>
+            <div class="tl-right">
+              <span class="tl-time mono">Dec 08</span>
+              <div class="row-actions"><button class="icon-btn" type="button">✓</button><button class="icon-btn" type="button">✎</button><button class="icon-btn" type="button">✕</button></div>
+            </div>
+          </div>
+
+          <div class="tl-row">
+            <div><span class="pill pill-info">Email</span></div>
+            <div>
+              <div class="tl-desc">Send revised redlines to legal counsel</div>
+              <div class="tl-sub"><a href="#">Treasury Reporting Renewal</a><a href="#">Grace Alcott</a><a class="org-link" href="#">Keystone Financial</a><span class="mono">Follow-up 2026-12-04</span><span class="pill pill-alert">Overdue</span></div>
+            </div>
+            <div class="tl-right">
+              <span class="tl-time mono">Dec 03</span>
+              <div class="row-actions"><button class="icon-btn" type="button">✓</button><button class="icon-btn" type="button">✎</button><button class="icon-btn" type="button">✕</button></div>
+            </div>
+          </div>
+
+          <div class="tl-row">
+            <div><span class="pill pill-neutral">Note</span></div>
+            <div>
+              <div class="tl-desc">Procurement prefers annual billing starting January</div>
+              <div class="tl-sub"><a href="#">Elena Vasquez</a><a class="org-link" href="04-command-horizon-organization-detail.html">Northstar Logistics</a></div>
+            </div>
+            <div class="tl-right">
+              <span class="tl-time mono">Dec 10</span>
+              <div class="row-actions"><button class="icon-btn" type="button">✎</button><button class="icon-btn" type="button">✕</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import Connection, asc, delete, func, insert, or_, select, update
+from sqlalchemy import Connection, asc, delete, desc, func, insert, or_, select, update
 
+from backend.app.services.activities import enrich_activities
 from backend.app.services.common import (
     NotFoundError,
     calc_expected_revenue,
@@ -108,6 +109,23 @@ def get_organization(conn: Connection, org_id: int) -> dict:
         int(d["value"]) for d in org_deals if d["stage"] in OPEN_STAGES
     )
 
+    contact_ids = [c["id"] for c in org_contacts]
+    deal_ids = [d["id"] for d in org_deals]
+    act_filter = _org_activities_filter(contact_ids, deal_ids)
+    timeline_rows: list[dict] = []
+    if act_filter is not None:
+        timeline_rows = [
+            dict(r)
+            for r in conn.execute(
+                select(activities)
+                .where(act_filter)
+                .order_by(desc(activities.c.occurred_at), desc(activities.c.id))
+            )
+            .mappings()
+            .all()
+        ]
+    timeline = enrich_activities(conn, timeline_rows, today)
+
     return {
         **dict(org),
         "contact_count": len(contacts_out),
@@ -115,6 +133,7 @@ def get_organization(conn: Connection, org_id: int) -> dict:
         "open_deal_value": open_deal_value,
         "contacts": contacts_out,
         "deals": deals_out,
+        "timeline": timeline,
     }
 
 
@@ -165,7 +184,7 @@ def update_organization(conn: Connection, org_id: int, data: dict) -> dict:
         )
 
     full = get_organization(conn, org_id)
-    return {k: v for k, v in full.items() if k not in ("contacts", "deals")}
+    return {k: v for k, v in full.items() if k not in ("contacts", "deals", "timeline")}
 
 
 def _org_linked_ids(conn: Connection, org_id: int) -> tuple[list[int], list[int]]:

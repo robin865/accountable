@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { crmApi } from "../api/crm";
-import type { Contact, Organization, OrganizationDetail } from "../types/crm";
+import type {
+  Activity,
+  Contact,
+  Deal,
+  Organization,
+  OrganizationDetail,
+} from "../types/crm";
 import { formatCurrency } from "../utils/format";
 import { AppShell } from "../components/layout/AppShell";
 import { OverdueBadge, StageBadge, StatusBadge } from "../components/common/Badges";
@@ -10,6 +16,8 @@ import { DeleteConfirmDialog } from "../components/common/DeleteConfirmDialog";
 import { OrganizationFormModal } from "../components/forms/OrganizationFormModal";
 import { ContactFormModal } from "../components/forms/ContactFormModal";
 import { DealFormModal } from "../components/forms/DealFormModal";
+import { ActivityFormModal } from "../components/forms/ActivityFormModal";
+import { ActivityTimeline } from "../components/timeline/ActivityTimeline";
 
 export function OrganizationDetailPage() {
   const { id } = useParams();
@@ -19,24 +27,29 @@ export function OrganizationDetailPage() {
   const [org, setOrg] = useState<OrganizationDetail | null>(null);
   const [allOrgs, setAllOrgs] = useState<Organization[]>([]);
   const [allContacts, setAllContacts] = useState<Contact[]>([]);
+  const [allDeals, setAllDeals] = useState<Deal[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [addDealOpen, setAddDealOpen] = useState(false);
+  const [activityModalOpen, setActivityModalOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [detail, orgList, contactList] = await Promise.all([
+      const [detail, orgList, contactList, dealList] = await Promise.all([
         crmApi.getOrganization(orgId),
         crmApi.listOrganizations(),
         crmApi.listContacts(),
+        crmApi.listDeals(),
       ]);
       setOrg(detail);
       setAllOrgs(orgList);
       setAllContacts(contactList);
+      setAllDeals(dealList);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not load organization."
@@ -47,6 +60,24 @@ export function OrganizationDetailPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function handleDeleteActivity(activity: Activity) {
+    try {
+      await crmApi.deleteActivity(activity.id);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete activity.");
+    }
+  }
+
+  async function handleToggleDone(activity: Activity) {
+    try {
+      await crmApi.updateActivity(activity.id, { is_done: !activity.is_done });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update follow-up.");
+    }
+  }
 
   return (
     <AppShell
@@ -230,6 +261,21 @@ export function OrganizationDetailPage() {
               )}
             </div>
           </section>
+
+          <ActivityTimeline
+            items={org.timeline}
+            subtitle={`Across ${org.contacts.length} ${org.contacts.length === 1 ? "contact" : "contacts"} and ${org.deals.length} ${org.deals.length === 1 ? "deal" : "deals"}`}
+            onLogNew={() => {
+              setEditingActivity(null);
+              setActivityModalOpen(true);
+            }}
+            onEdit={(act) => {
+              setEditingActivity(act);
+              setActivityModalOpen(true);
+            }}
+            onDelete={handleDeleteActivity}
+            onToggleDone={handleToggleDone}
+          />
         </>
       )}
 
@@ -264,6 +310,22 @@ export function OrganizationDetailPage() {
         onClose={() => setAddDealOpen(false)}
         onSave={async (payload) => {
           await crmApi.createDeal(payload);
+          await load();
+        }}
+      />
+
+      <ActivityFormModal
+        open={activityModalOpen}
+        initial={editingActivity}
+        contacts={editingActivity ? allContacts : (org?.contacts ?? [])}
+        deals={editingActivity ? allDeals : (org?.deals ?? [])}
+        onClose={() => setActivityModalOpen(false)}
+        onSave={async (payload) => {
+          if (editingActivity) {
+            await crmApi.updateActivity(editingActivity.id, payload);
+          } else {
+            await crmApi.createActivity(payload);
+          }
           await load();
         }}
       />

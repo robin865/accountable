@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import {
   Building2,
+  Clock,
   DollarSign,
   LayoutDashboard,
   Users,
@@ -41,6 +42,7 @@ const navItems = [
   { to: "/contacts", label: "Contacts", icon: Users, end: false },
   { to: "/deals", label: "Deals", icon: DollarSign, end: false },
   { to: "/pipeline", label: "Pipeline", icon: PipelineColumnsIcon, end: false },
+  { to: "/activities", label: "Activities", icon: Clock, end: false },
 ];
 
 export function AppShell({

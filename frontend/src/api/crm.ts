@@ -1,6 +1,7 @@
 import { apiRequest } from "./client";
 import type {
   Activity,
+  AllActivityType,
   Contact,
   ContactDeleteImpact,
   ContactDetail,
@@ -142,6 +143,34 @@ export const crmApi = {
     apiRequest<void>(`/deals/${id}`, { method: "DELETE" }),
 
   // Activities
+  listActivities: (params?: {
+    type?: AllActivityType;
+    organization_id?: number;
+    contact_id?: number;
+    deal_id?: number;
+    follow_up?: "all" | "open" | "overdue" | "done";
+    q?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.type) qs.set("type", params.type);
+    if (params?.organization_id !== undefined) {
+      qs.set("organization_id", String(params.organization_id));
+    }
+    if (params?.contact_id !== undefined) {
+      qs.set("contact_id", String(params.contact_id));
+    }
+    if (params?.deal_id !== undefined) {
+      qs.set("deal_id", String(params.deal_id));
+    }
+    if (params?.follow_up && params.follow_up !== "all") {
+      qs.set("follow_up", params.follow_up);
+    }
+    if (params?.q && params.q.trim()) {
+      qs.set("q", params.q.trim());
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return apiRequest<Activity[]>(`/activities${suffix}`);
+  },
   createActivity: (payload: {
     type: UserActivityType;
     contact_id?: number | null;

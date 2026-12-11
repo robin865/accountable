@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1440, initial-scale=1.0" />
+  <title>Accountable — Organization Detail (Command Horizon)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --page: #F0F4F5; --surface: #FFFFFF; --surface-soft: #F5F8F9; --tray: #E6EEF0;
+      --ink: #073B4C; --ink-muted: #4A6B76; --ink-subtle: #6E8B94; --sea-mist: #CDD8DB;
+      --primary: #06D6A0; --secondary: #FFC145; --tertiary: #F78C6B; --info: #118AB2; --alert: #EF476F;
+      --radius-xl: 16px; --radius-md: 10px; --radius-sm: 8px;
+      --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--page); color: var(--ink); line-height: 1.44; min-width: 1280px; -webkit-font-smoothing: antialiased; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .layout { display: grid; grid-template-columns: 212px 1fr; min-height: 100vh; }
+    .rail { background: var(--ink); color: var(--sea-mist); padding: 24px 14px 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh; }
+    .rail-brand { padding: 2px 10px 26px; }
+    .rail-brand-title { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; color: #FFFFFF; }
+    .rail-dot { width: 12px; height: 12px; border-radius: 4px; background: var(--primary); }
+    .rail-sub { font-family: var(--font-serif); font-style: italic; font-size: 15px; color: var(--sea-mist); margin-top: 4px; opacity: 0.85; }
+    .rail-nav { display: flex; flex-direction: column; gap: 4px; }
+    .rail-link { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: var(--radius-md); text-decoration: none; color: var(--sea-mist); font-size: 14px; font-weight: 500; }
+    .rail-link.active { background: var(--primary); color: var(--ink); font-weight: 600; }
+    .rail-link svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .rail-meta { background: rgba(255,255,255,0.06); border-radius: var(--radius-md); padding: 12px; font-size: 12px; color: var(--sea-mist); }
+    .rail-meta strong { display: block; color: #FFFFFF; font-size: 12.5px; margin-bottom: 2px; }
+    .workspace { padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .header-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    .header-title h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; }
+    .header-quote { font-family: var(--font-serif); font-style: italic; font-size: 17px; color: var(--ink-muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .btn { border: none; border-radius: var(--radius-md); padding: 10px 15px; font-size: 13.5px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: var(--ink); }
+    .btn-secondary { background: var(--surface); color: var(--ink); }
+    .btn-danger { background: var(--alert); color: #FFFFFF; }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: var(--radius-sm); }
+    .panel { background: var(--surface); border-radius: var(--radius-xl); padding: 22px 24px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; }
+    .panel-head h2 { font-size: 16px; font-weight: 600; }
+    .panel-meta { font-size: 12.5px; color: var(--ink-muted); }
+    .meta-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .meta-label { font-size: 12px; color: var(--ink-muted); margin-bottom: 3px; }
+    .meta-val { font-size: 14px; font-weight: 500; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+    th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 4px 10px; }
+    tbody tr { background: var(--surface-soft); }
+    td { padding: 10px; font-size: 13px; }
+    td:first-child { border-radius: 9px 0 0 9px; }
+    td:last-child { border-radius: 0 9px 9px 0; }
+    a { color: var(--info); text-decoration: none; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .pill-primary { background: var(--primary); color: var(--ink); }
+    .pill-marigold { background: var(--secondary); color: var(--ink); }
+    .pill-tertiary { background: var(--tertiary); color: var(--ink); }
+    .pill-info { background: var(--info); color: #FFFFFF; }
+    .pill-alert { background: var(--alert); color: #FFFFFF; }
+    .pill-neutral { background: var(--tray); color: var(--ink); }
+    .pill-system { background: var(--page); color: var(--ink-muted); font-weight: 500; }
+    .timeline { display: flex; flex-direction: column; gap: 7px; }
+    .tl-row { display: grid; grid-template-columns: 78px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 9px; background: var(--surface-soft); }
+    .tl-desc { font-size: 13px; }
+    .tl-sub { font-size: 12px; color: var(--ink-muted); margin-top: 3px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .tl-time { font-size: 11.5px; color: var(--ink-subtle); }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="rail">
+      <div>
+        <div class="rail-brand">
+          <div class="rail-brand-title"><span class="rail-dot"></span>Accountable</div>
+          <div class="rail-sub">Daily sales desk</div>
+        </div>
+        <nav class="rail-nav" aria-label="Primary">
+          <a class="rail-link" href="04-command-horizon-dashboard.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            Dashboard
+          </a>
+          <a class="rail-link active" href="04-command-horizon-organization-detail.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+            Organizations
+          </a>
+          <a class="rail-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+            Contacts
+          </a>
+          <a class="rail-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Deals
+          </a>
+          <a class="rail-link" href="04-command-horizon-pipeline.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="14" rx="1.5"/></svg>
+            Pipeline
+          </a>
+          <a class="rail-link" href="04-command-horizon-activities.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            Activities
+          </a>
+        </nav>
+      </div>
+      <div class="rail-meta"><strong>Offline SQLite</strong>Dec 11, 2026</div>
+    </aside>
+
+    <main class="workspace">
+      <header class="header-bar">
+        <div class="header-title">
+          <h1>Northstar Logistics</h1>
+          <div class="header-quote">Logistics</div>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-secondary" href="#">← Organizations</a>
+          <button class="btn btn-secondary" type="button">Edit</button>
+          <button class="btn btn-danger" type="button">Delete</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Overview</h2>
+          <span class="panel-meta mono">Open pipeline $42,000</span>
+        </div>
+        <div class="meta-list">
+          <div><div class="meta-label">Industry</div><div class="meta-val">Logistics</div></div>
+          <div><div class="meta-label">Website</div><div class="meta-val"><a href="#">https://northstarlogistics.example</a></div></div>
+          <div><div class="meta-label">Linked records</div><div class="meta-val mono">2 contacts / 4 deals</div></div>
+        </div>
+      </section>
+
+      <section class="detail-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>Contacts (2)</h2><button class="btn btn-primary btn-sm" type="button">+ Add contact</button></div>
+          <table>
+            <thead><tr><th>Name</th><th>Status</th><th>Job title</th></tr></thead>
+            <tbody>
+              <tr><td><a href="#" style="font-weight:600">Elena Vasquez</a></td><td><span class="pill pill-primary">Customer</span></td><td>VP Operations</td></tr>
+              <tr><td><a href="#" style="font-weight:600">Owen Patel</a></td><td><span class="pill pill-marigold">Qualified</span></td><td>Warehouse Systems Lead</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Deals (4)</h2><button class="btn btn-primary btn-sm" type="button">+ Add deal</button></div>
+          <table>
+            <thead><tr><th>Deal</th><th>Stage</th><th style="text-align:right">Value</th><th style="text-align:right">Close</th></tr></thead>
+            <tbody>
+              <tr><td><a href="#" style="font-weight:600">Warehouse Telemetry Rollout</a></td><td><span class="pill pill-primary">New</span></td><td class="mono" style="text-align:right;font-weight:600">$24,000</td><td class="mono" style="text-align:right">2027-01-18</td></tr>
+              <tr><td><a href="#" style="font-weight:600">Cold Chain Sensors</a></td><td><span class="pill pill-tertiary">Proposal</span></td><td class="mono" style="text-align:right;font-weight:600">$18,000</td><td style="text-align:right"><span class="mono">2026-11-28</span> <span class="pill pill-alert">Overdue</span></td></tr>
+              <tr><td><a href="#" style="font-weight:600">Regional Cold Storage</a></td><td><span class="pill pill-primary" style="background:#048A67;color:#fff">Won</span></td><td class="mono" style="text-align:right;font-weight:600">$29,000</td><td class="mono" style="text-align:right">2026-12-06</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Activity timeline</h2>
+            <span class="panel-meta">Across 2 contacts and 4 deals</span>
+          </div>
+          <button class="btn btn-primary btn-sm" type="button">Log activity</button>
+        </div>
+        <div class="timeline">
+          <div class="tl-row">
+            <div><span class="pill pill-system">Stage</span></div>
+            <div><div class="tl-desc">Moved from Negotiation to Won</div><div class="tl-sub"><a href="#">Regional Cold Storage</a></div></div>
+            <div class="tl-time mono">Dec 10</div>
+          </div>
+          <div class="tl-row">
+            <div><span class="pill pill-neutral">Note</span></div>
+            <div><div class="tl-desc">Procurement prefers annual billing starting January</div><div class="tl-sub"><a href="#">Elena Vasquez</a></div></div>
+            <div class="tl-time mono">Dec 10</div>
+          </div>
+          <div class="tl-row">
+            <div><span class="pill pill-primary">Call</span></div>
+            <div><div class="tl-desc">Confirm sensor mounting specs with warehouse lead</div><div class="tl-sub"><a href="#">Cold Chain Sensors</a><a href="#">Owen Patel</a><span class="mono">Follow-up 2026-12-07</span><span class="pill pill-alert">Overdue</span></div></div>
+            <div class="tl-time mono">Dec 05</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

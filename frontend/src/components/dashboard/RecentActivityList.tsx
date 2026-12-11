@@ -8,7 +8,12 @@ export function RecentActivityList({ activities }: { activities: Activity[] }) {
     <div className="panel">
       <div className="panel-head">
         <h2>Recent activity</h2>
-        <span className="panel-meta mono">Latest 10</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span className="panel-meta mono">Latest 10</span>
+          <Link to="/activities" style={{ fontSize: 12.5, fontWeight: 600 }}>
+            View all
+          </Link>
+        </div>
       </div>
 
       {activities.length === 0 ? (

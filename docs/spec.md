@@ -212,7 +212,9 @@ CHECK constraint: `contact_id IS NOT NULL OR deal_id IS NOT NULL`. Indexes on `c
 - **Deal timeline**: all activities where `deal_id == deal.id`, ordered by `occurred_at DESC, id DESC`.
 - **Contact timeline**: all activities where `contact_id == contact.id` OR `deal_id IN (SELECT id FROM deals WHERE contact_id == contact.id)`, deduplicated by `activity.id`, ordered by `occurred_at DESC, id DESC`.
   - Because `stage_change` entries have `deal_id = deal.id` and `contact_id = None`, they automatically appear on the deal's timeline and on its current main contact's timeline without duplication.
-- **Dashboard recent activity**: latest 10 activities across the entire database (both user-logged and `stage_change`), ordered by `occurred_at DESC, id DESC`, enriched with linked contact name and deal name.
+- **Organization timeline**: all activities where `contact_id IN (SELECT id FROM contacts WHERE organization_id == org.id)` OR `deal_id IN (SELECT id FROM deals WHERE organization_id == org.id)`, deduplicated by `activity.id`, ordered by `occurred_at DESC, id DESC`.
+- **Global Activities log**: all activities across the entire database, ordered by `occurred_at DESC, id DESC`, filterable by type (`note` / `call` / `email` / `stage_change`), `organization_id`, `contact_id`, `deal_id`, follow-up status (`open` / `overdue` / `done`), and text search (`q` across description, contact name, deal name, and organization name).
+- **Dashboard recent activity**: latest 10 activities across the entire database (both user-logged and `stage_change`), ordered by `occurred_at DESC, id DESC`, enriched with linked contact name, deal name, and organization context, with a `View all` link to `/activities`.
 
 #### Overdue boundary
 
@@ -300,7 +302,7 @@ Base path: `/api`. All request and response bodies are UTF-8 JSON. Validation er
 
 - `GET /api/organizations` — returns list with computed `contact_count`, `deal_count`, and `open_deal_value`.
 - `POST /api/organizations` — creates organization (`201`). Validates non-empty `name`.
-- `GET /api/organizations/{id}` — returns organization plus `contacts` list and `deals` list.
+- `GET /api/organizations/{id}` — returns organization plus `contacts` list, `deals` list, and rolled-up deduplicated `timeline` across all of the organization's contacts and deals.
 - `PATCH /api/organizations/{id}` — updates fields (`200`).
 - `GET /api/organizations/{id}/delete-impact` — returns `{ "contacts_to_delete": N, "deals_to_delete": N, "activities_to_delete": N }`.
 - `DELETE /api/organizations/{id}` — cascade-deletes (`204`).
@@ -326,6 +328,7 @@ Base path: `/api`. All request and response bodies are UTF-8 JSON. Validation er
 
 ### 4.5 Activities
 
+- `GET /api/activities` — returns enriched activities ordered newest first (`occurred_at DESC, id DESC`), each including linked `contact_name`, `deal_name`, `organization_id`, and `organization_name`. Supports optional query filters: `?type=note|call|email|stage_change`, `?organization_id=<id>`, `?contact_id=<id>`, `?deal_id=<id>`, `?follow_up=all|open|overdue|done`, and `?q=<search>`.
 - `POST /api/activities` — creates a user activity (`type` in `'note' | 'call' | 'email'`). Validates non-empty `description` and at least one of `contact_id` or `deal_id` (`201`).
 - `PATCH /api/activities/{id}` — edits user activity fields including toggling `is_done`, updating `follow_up_date`, `type`, `description`, `occurred_at`, or links (`200`). Rejects `is_system == True` with `400`.
 - `DELETE /api/activities/{id}` — deletes user activity (`204`). Rejects `is_system == True` with `400`.
@@ -396,14 +399,14 @@ When multiple categories sit side by side, follow the brand order: **Sea Green -
 
 ## 6. Screen-by-Screen UI and Interaction Design
 
-Visual layout and surface hierarchy follow **Mockup 4** (`docs/mockups/04-command-horizon-dashboard.html` and `docs/mockups/04-command-horizon-pipeline.html`).
+Visual layout and surface hierarchy follow **Mockup 4** (`docs/mockups/04-command-horizon-dashboard.html`, `docs/mockups/04-command-horizon-pipeline.html`, and `docs/mockups/04-command-horizon-activities.html`).
 
 ### 6.1 Application Shell and Global Search
 
 - **Viewport target**: Modern desktop browsers (Chrome primary) at `>= 1280px` width.
 - **Midnight left command rail** (`212px` fixed width, full-height Midnight `#073B4C` rail with Sea Mist `#CDD8DB` ink, no edge borders):
   - Brand mark (Sea Green `#06D6A0` square dot + `Accountable` in Instrument Sans bold white + quiet Instrument Serif italic subtitle such as `Daily sales desk`).
-  - Five navigation items with Lucide icons: `Dashboard`, `Organizations`, `Contacts`, `Deals`, `Pipeline`. Active item uses a rounded Sea Green `#06D6A0` pill with Midnight `#073B4C` text; hover uses subtle white tint.
+  - Six navigation items with icons: `Dashboard`, `Organizations`, `Contacts`, `Deals`, `Pipeline`, `Activities`. Active item uses a rounded Sea Green `#06D6A0` pill with Midnight `#073B4C` text; hover uses subtle white tint.
   - Compact workspace/date footer card at the bottom of the rail.
 - **Page header bar** (sits directly on `#F0F4F5` canvas, no top or bottom hairline border):
   - Current section heading and quiet Instrument Serif italic subtitle on the left.
@@ -427,7 +430,7 @@ Landing page following `04-command-horizon-dashboard.html`:
    - **Deals won by month (Bar Chart)**: Recharts `BarChart` over the last 12 months in Marigold (`#FFC145` rounded-top bars, integer deal counts in `JetBrains Mono`).
 3. **Bottom 7:5 Operational Row**:
    - **Open follow-ups** (left, 7 cols): Tabular list of all open follow-ups sorted overdue first, then due today, then upcoming. Each row has an inline checkbox/`Mark done` control, description, clickable link to the contact or deal, and due date badge (Raspberry pill for `< today`, Marigold `Due today` pill for `== today`, plain date for future). Marking done calls `PATCH /api/activities/{id}` with `{ "is_done": true }` and immediately updates the list and KPI count. Shows a clean empty state when no follow-ups remain.
-   - **Recent activity** (right, 5 cols): Latest 10 entries (logged activities and automatic stage changes), newest first, with type pill, description, timestamp, and link to the related contact or deal.
+   - **Recent activity** (right, 5 cols): Latest 10 entries (logged activities and automatic stage changes), newest first, with type pill, description, timestamp, link to the related contact or deal, and a `View all` link to `/activities`.
 
 ### 6.3 Organizations (`/organizations` and `/organizations/:id`)
 
@@ -435,10 +438,11 @@ Landing page following `04-command-horizon-dashboard.html`:
   - Toolbar: search input (matches name, industry, website) and primary `Add Organization` button.
   - TanStack Table with sortable columns: `Name` (links to `/organizations/:id`), `Industry`, `Website`, `Contacts`, `Open Deals` (count + `$` value), and row `Edit` / `Delete` icon buttons.
   - Empty states for zero organizations and zero search matches.
-- **Detail page (`/organizations/:id`)**:
+- **Detail page (`/organizations/:id`)** (following `04-command-horizon-organization-detail.html`):
   - Header with organization name, website (external link if valid), industry, notes, and `Edit` / `Delete` buttons.
   - **Contacts panel**: list/table of linked contacts with status badges and `+ Add Contact` button (opens Contact modal with `organization_id` pre-selected).
   - **Deals panel**: list/table of linked deals with stage badges, `$` values, close dates, overdue indicators, and `+ Add Deal` button (opens Deal modal with `organization_id` pre-selected).
+  - **Activity Timeline panel**: rolled-up, deduplicated timeline newest first combining all activities linked to any of the organization's contacts or deals (including read-only stage changes), with a `Log activity` button scoped to this organization's contacts and deals plus inline `Edit`, `Delete`, and follow-up `Mark done` controls on user activities.
 
 ### 6.4 Contacts (`/contacts` and `/contacts/:id`)
 
@@ -502,6 +506,20 @@ Board layout following `04-command-horizon-pipeline.html`:
   - `Esc` closes any open modal, delete confirmation dialog, or global search dropdown.
   - `Enter` submits active single-line forms (while allowing newlines inside `<textarea>` notes/descriptions).
   - `/` (when not typing in an input/textarea/select) or `Cmd+K` / `Ctrl+K` focuses the top-bar global search input.
+
+### 6.8 Activities (`/activities`)
+
+Global chronological activity log following `04-command-horizon-activities.html`:
+
+- Header with `Activities` heading, Instrument Serif subtitle, global search, and primary `Log activity` button.
+- Filter toolbar inside the rounded white panel:
+  - Search input matching descriptions, contacts, deals, and organizations
+  - Segmented type control (`All`, `Note`, `Call`, `Email`, `Stage`)
+  - Organization selector (`All organizations` or a specific organization)
+  - Follow-up status selector (`All follow-ups`, `Open follow-ups`, `Overdue follow-ups`, `Completed follow-ups`)
+  - Live matching count in `JetBrains Mono`
+- Full newest-first timeline showing type badge, description, clickable links to linked deal, contact, and organization, follow-up date and status badge (`Overdue` / `Due today` / `Upcoming` / `Done`), timestamp, and inline `Mark done`, `Edit`, and `Delete` actions on user activities (read-only on system `Stage` entries).
+- Clean empty state for zero activities or zero filter matches.
 
 ---
 

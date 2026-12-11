@@ -28,10 +28,10 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 - `backend/app/schemas.py` — Pydantic v2 request, response, delete-impact, dashboard, and global search schemas plus validation rules (whole USD `value >= 0`, `0 <= probability <= 100`, required fields, activity link rule).
 - `backend/app/seed.py` — date-relative deterministic sample data generator (8 organizations, 18 contacts, 24 deals across all 6 stages, 28+ activities including overdue/today/upcoming follow-ups, dual-linked activities, and sample stage changes) plus CLI `--reset` entrypoint and startup auto-seed helper.
 - `backend/app/services/__init__.py`
-- `backend/app/services/organizations.py` — list with counts/open deal value, detail with contacts/deals, CRUD, delete-impact preview, transactional cascade delete.
+- `backend/app/services/organizations.py` — list with counts/open deal value, detail with contacts/deals/rolled-up timeline, CRUD, delete-impact preview, transactional cascade delete.
 - `backend/app/services/contacts.py` — list with status/org filters, detail with org/deals/deduplicated timeline, CRUD (unlinking mismatched deals on org change), delete-impact preview, transactional unlink/delete.
 - `backend/app/services/deals.py` — list with expected revenue/overdue flag, detail with timeline, CRUD with stage-change probability/close-date/read-only audit rules, atomic `move` reordering with dense `position` compaction, delete-impact preview, transactional unlink/delete.
-- `backend/app/services/activities.py` — create/edit/delete user activities, inline `is_done` toggle, `400` guard against editing/deleting `is_system` stage-change entries.
+- `backend/app/services/activities.py` — list/filter global activities (type, organization, contact, deal, follow-up status, search), create/edit/delete user activities, inline `is_done` toggle, `400` guard against editing/deleting `is_system` stage-change entries.
 - `backend/app/services/dashboard.py` — KPI totals, 12-month zero-filled won deals & revenue series, 5-stage sales funnel snapshot (`New` through `Won`), latest 10 recent activities, and sorted open follow-ups (`< today` overdue, `== today` due today, `> today` upcoming).
 - `backend/app/services/search.py` — grouped case-insensitive global search across organizations, contacts, and deals.
 - `backend/app/routers/__init__.py`
@@ -57,7 +57,7 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 - `frontend/package.json` — React, TypeScript, Vite, React Router, TanStack Table, Recharts, `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `lucide-react`, `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono`, Vitest, Testing Library, jsdom.
 - `frontend/tsconfig.json`, `frontend/vite.config.ts` (API proxy to `127.0.0.1:8000` and Vitest config), `frontend/index.html`.
 - `frontend/src/main.tsx` — mounts app and imports locally bundled `@fontsource` fonts (no external CDN requests).
-- `frontend/src/App.tsx` — React Router routes (`/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id`, `/pipeline`).
+- `frontend/src/App.tsx` — React Router routes (`/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id`, `/pipeline`, `/activities`).
 - `frontend/src/styles/tokens.css` and `frontend/src/styles/global.css` — Mockup 4 brand tokens (`#F0F4F5` canvas, `#FFFFFF` borderless rounded panels, Midnight `#073B4C` command rail with Sea Mist `#CDD8DB` links, Sea Green/Marigold/Coral/Cerulean/Raspberry palette, darkened `#048A67`/`#9A6B00` text variants, `JetBrains Mono` tabular figures, no single-edge borders, no gradient fills).
 - `frontend/src/types/crm.ts` — shared TypeScript interfaces matching backend schemas.
 - `frontend/src/utils/format.ts` — `$` whole-dollar currency formatting, date/overdue helpers (`< today`, `== today`, `null`), stage defaults and brand colors, trimmed case-insensitive duplicate matching.
@@ -88,6 +88,7 @@ This plan sequences the build of the Accountable MVP from `docs/intent.md`, `doc
 - `frontend/src/pages/ContactsPage.tsx` and `frontend/src/pages/ContactDetailPage.tsx`
 - `frontend/src/pages/DealsPage.tsx` and `frontend/src/pages/DealDetailPage.tsx`
 - `frontend/src/pages/PipelinePage.tsx`
+- `frontend/src/pages/ActivitiesPage.tsx`
 - Frontend unit tests (`frontend/src/__tests__/`):
   - `format.test.ts`
   - `forms.test.tsx`

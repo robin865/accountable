@@ -504,6 +504,22 @@ textarea:focus-visible {
   color: var(--color-ink-subtle);
 }
 
+.toolbar-select {
+  background: var(--color-surface-soft);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink);
+  outline: none;
+  cursor: pointer;
+}
+
+.toolbar-select:focus {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
 .segmented {
   display: inline-flex;
   background: var(--color-page);

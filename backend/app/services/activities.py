@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import Connection, delete, insert, select, update
+from sqlalchemy import Connection, and_, delete, desc, insert, or_, select, update
 
 from backend.app.services.common import (
     BusinessRuleError,
@@ -9,7 +9,14 @@ from backend.app.services.common import (
     local_today_iso,
     utc_now_iso,
 )
-from backend.app.tables import USER_ACTIVITY_TYPES, activities, contacts, deals
+from backend.app.tables import (
+    ALL_ACTIVITY_TYPES,
+    USER_ACTIVITY_TYPES,
+    activities,
+    contacts,
+    deals,
+    organizations,
+)
 
 
 def enrich_activities(
@@ -22,23 +29,50 @@ def enrich_activities(
     deal_ids = {r["deal_id"] for r in rows if r["deal_id"] is not None}
 
     contact_names: dict[int, str] = {}
+    contact_org_ids: dict[int, int | None] = {}
     if contact_ids:
         for row in conn.execute(
-            select(contacts.c.id, contacts.c.name).where(contacts.c.id.in_(contact_ids))
+            select(contacts.c.id, contacts.c.name, contacts.c.organization_id).where(
+                contacts.c.id.in_(contact_ids)
+            )
         ):
             contact_names[row.id] = row.name
+            contact_org_ids[row.id] = row.organization_id
 
     deal_names: dict[int, str] = {}
+    deal_org_ids: dict[int, int | None] = {}
     if deal_ids:
         for row in conn.execute(
-            select(deals.c.id, deals.c.name).where(deals.c.id.in_(deal_ids))
+            select(deals.c.id, deals.c.name, deals.c.organization_id).where(
+                deals.c.id.in_(deal_ids)
+            )
         ):
             deal_names[row.id] = row.name
+            deal_org_ids[row.id] = row.organization_id
+
+    org_ids = {
+        oid
+        for oid in (*deal_org_ids.values(), *contact_org_ids.values())
+        if oid is not None
+    }
+    org_names: dict[int, str] = {}
+    if org_ids:
+        for row in conn.execute(
+            select(organizations.c.id, organizations.c.name).where(
+                organizations.c.id.in_(org_ids)
+            )
+        ):
+            org_names[row.id] = row.name
 
     enriched: list[dict] = []
     for r in rows:
         fu = r["follow_up_date"]
         done = bool(r["is_done"])
+        org_id = (
+            deal_org_ids.get(r["deal_id"]) if r["deal_id"] is not None else None
+        )
+        if org_id is None and r["contact_id"] is not None:
+            org_id = contact_org_ids.get(r["contact_id"])
         enriched.append(
             {
                 **r,
@@ -46,10 +80,106 @@ def enrich_activities(
                 "is_done": done,
                 "contact_name": contact_names.get(r["contact_id"]) if r["contact_id"] else None,
                 "deal_name": deal_names.get(r["deal_id"]) if r["deal_id"] else None,
+                "organization_id": org_id,
+                "organization_name": org_names.get(org_id) if org_id else None,
                 "is_overdue": bool(fu and not done and fu < ref_today),
                 "is_due_today": bool(fu and not done and fu == ref_today),
             }
         )
+    return enriched
+
+
+def list_activities(
+    conn: Connection,
+    *,
+    activity_type: str | None = None,
+    organization_id: int | None = None,
+    contact_id: int | None = None,
+    deal_id: int | None = None,
+    follow_up: str | None = None,
+    q: str | None = None,
+) -> list[dict]:
+    today = local_today_iso()
+    clauses = []
+
+    if activity_type:
+        if activity_type not in ALL_ACTIVITY_TYPES:
+            raise BusinessRuleError("Invalid activity type filter")
+        clauses.append(activities.c.type == activity_type)
+
+    if contact_id is not None:
+        clauses.append(activities.c.contact_id == contact_id)
+
+    if deal_id is not None:
+        clauses.append(activities.c.deal_id == deal_id)
+
+    if organization_id is not None:
+        org_contact_ids = [
+            r[0]
+            for r in conn.execute(
+                select(contacts.c.id).where(contacts.c.organization_id == organization_id)
+            )
+        ]
+        org_deal_ids = [
+            r[0]
+            for r in conn.execute(
+                select(deals.c.id).where(deals.c.organization_id == organization_id)
+            )
+        ]
+        org_clauses = []
+        if org_contact_ids:
+            org_clauses.append(activities.c.contact_id.in_(org_contact_ids))
+        if org_deal_ids:
+            org_clauses.append(activities.c.deal_id.in_(org_deal_ids))
+        if not org_clauses:
+            return []
+        clauses.append(or_(*org_clauses))
+
+    if follow_up:
+        if follow_up == "open":
+            clauses.append(
+                and_(
+                    activities.c.follow_up_date.is_not(None),
+                    activities.c.is_done.is_(False),
+                )
+            )
+        elif follow_up == "overdue":
+            clauses.append(
+                and_(
+                    activities.c.follow_up_date.is_not(None),
+                    activities.c.is_done.is_(False),
+                    activities.c.follow_up_date < today,
+                )
+            )
+        elif follow_up == "done":
+            clauses.append(
+                and_(
+                    activities.c.follow_up_date.is_not(None),
+                    activities.c.is_done.is_(True),
+                )
+            )
+        elif follow_up != "all":
+            raise BusinessRuleError("Invalid follow_up filter")
+
+    stmt = select(activities)
+    if clauses:
+        stmt = stmt.where(and_(*clauses))
+    stmt = stmt.order_by(desc(activities.c.occurred_at), desc(activities.c.id))
+
+    rows = [dict(r) for r in conn.execute(stmt).mappings().all()]
+    enriched = enrich_activities(conn, rows, today)
+
+    query = (q or "").strip().lower()
+    if query:
+        enriched = [
+            item
+            for item in enriched
+            if query in item["description"].lower()
+            or (item["contact_name"] and query in item["contact_name"].lower())
+            or (item["deal_name"] and query in item["deal_name"].lower())
+            or (item["organization_name"] and query in item["organization_name"].lower())
+        ]
+
     return enriched
 
 

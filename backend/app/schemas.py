@@ -298,6 +298,8 @@ class ActivityOut(BaseModel):
     contact_name: str | None = None
     deal_id: int | None = None
     deal_name: str | None = None
+    organization_id: int | None = None
+    organization_name: str | None = None
     description: str
     occurred_at: str
     follow_up_date: str | None = None
@@ -314,6 +316,7 @@ class ActivityOut(BaseModel):
 class OrganizationDetailOut(OrganizationOut):
     contacts: list[ContactOut]
     deals: list[DealOut]
+    timeline: list[ActivityOut]
 
 
 class ContactDetailOut(ContactOut):

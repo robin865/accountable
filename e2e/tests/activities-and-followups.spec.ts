@@ -83,4 +83,66 @@ test.describe("Activities, timelines, and inline Dashboard follow-ups", () => {
     await expect(page).toHaveURL(/\/organizations\/\d+/);
     await expect(page.getByRole("heading", { name: "Northstar Logistics" })).toBeVisible();
   });
+
+  test("shows rolled-up organization timeline and supports global Activities log filtering", async ({
+    page,
+  }) => {
+    // Open Northstar Logistics and verify rolled-up timeline across its contacts & deals
+    await page.goto("/organizations");
+    await page.getByRole("link", { name: "Northstar Logistics" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Activity timeline" })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Procurement prefers annual billing starting January")
+    ).toBeVisible();
+    await expect(page.getByText("Moved from Negotiation to Won")).toBeVisible();
+
+    // Log a new activity directly from Organization Detail page
+    await page.getByRole("button", { name: "Log activity" }).click();
+    await page.getByLabel("Type").selectOption("call");
+    await page.getByLabel("Description").fill("Org-level quarterly logistics check-in");
+    await page.getByLabel("Contact").selectOption({ label: "Elena Vasquez" });
+    await page.getByLabel("Follow-up date").fill("2027-04-10");
+    await page.getByRole("dialog").getByRole("button", { name: "Log activity" }).click();
+
+    await expect(
+      page.getByText("Org-level quarterly logistics check-in")
+    ).toBeVisible();
+
+    // Jump to global Activities via Dashboard "View all" link
+    await page.goto("/");
+    await page.getByRole("link", { name: "View all" }).click();
+    await expect(page).toHaveURL(/\/activities$/);
+    await expect(page.getByRole("heading", { name: "Activities" })).toBeVisible();
+    await expect(
+      page.getByText("Org-level quarterly logistics check-in")
+    ).toBeVisible();
+
+    // Filter by type, organization, follow-up status, and search query
+    await page
+      .getByRole("group", { name: "Filter by type" })
+      .getByRole("button", { name: "Call" })
+      .click();
+    await page
+      .getByLabel("Filter by organization")
+      .selectOption({ label: "Northstar Logistics" });
+    await page
+      .getByLabel("Filter by follow-up status")
+      .selectOption("open");
+    await page
+      .getByLabel("Filter activities")
+      .fill("quarterly logistics");
+
+    await expect(page.getByTestId("activities-count")).toHaveText("1 activity");
+    const row = page
+      .locator(".tl-row", { hasText: "Org-level quarterly logistics check-in" })
+      .first();
+    await expect(row).toBeVisible();
+    await expect(row.getByRole("link", { name: "Northstar Logistics" })).toBeVisible();
+
+    // Clean up by deleting the test activity from the global Activities page
+    await row.getByRole("button", { name: "Delete activity" }).click();
+    await expect(page.getByText("No matching activities")).toBeVisible();
+  });
 });

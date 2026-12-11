@@ -241,6 +241,8 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         contact_name: "Elena Vasquez",
         deal_id: null,
         deal_name: null,
+        organization_id: 1,
+        organization_name: "Northstar Logistics",
         description: "Kickoff call",
         occurred_at: "2026-12-10T10:00:00Z",
         follow_up_date: "2026-12-15",
@@ -273,6 +275,7 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
       <MemoryRouter>
         <ActivityTimeline
           items={items}
+          showOrganization
           onLogNew={vi.fn()}
           onEdit={onEdit}
           onDelete={onDelete}
@@ -280,6 +283,10 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         />
       </MemoryRouter>
     );
+
+    expect(
+      screen.getByRole("link", { name: "Northstar Logistics" })
+    ).toHaveAttribute("href", "/organizations/1");
 
     // Only the 1 user activity should expose Edit, Delete, and Mark-done buttons
     expect(screen.getAllByRole("button", { name: "Edit activity" })).toHaveLength(1);

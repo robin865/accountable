@@ -25,6 +25,7 @@ export interface Organization {
 export interface OrganizationDetail extends Organization {
   contacts: Contact[];
   deals: Deal[];
+  timeline: Activity[];
 }
 
 export interface OrganizationDeleteImpact {
@@ -123,6 +124,8 @@ export interface Activity {
   contact_name: string | null;
   deal_id: number | null;
   deal_name: string | null;
+  organization_id?: number | null;
+  organization_name?: string | null;
   description: string;
   occurred_at: string;
   follow_up_date: string | null;
