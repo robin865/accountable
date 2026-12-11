@@ -31,7 +31,7 @@ Prerequisites: Node.js 24+ (26 LTS recommended) and `uv` (Python 3.12+).
   - **Phase 1**: Root `package.json` (`dev`, `seed`, `test`), `pyproject.toml` + `uv.lock`, `frontend/` workspace, Vite `/api` proxy, and locally bundled `@fontsource` offline fonts.
   - **Phase 2–3**: SQLAlchemy Core schema (`tables.py`, zero raw SQL), `db.py` (`DATABASE_URL` with `ACCOUNTABLE_DB_PATH` fallback), `deps.py`, date-relative `seed.py`, all domain services (stage probability/close-date rules, dense pipeline card ordering, deduplicated timelines, `< today` overdue rules, read-only `stage_change` entries, transactional cascade/unlink deletes), FastAPI `/api` routers, and 13 passing `pytest` tests.
   - **Phase 4–7**: Mockup 4 Midnight command rail shell, global search (`/` and `Ctrl/Cmd+K`), API error banner, TanStack Table data tables, Dashboard (geometric 5-stage funnel, 2×2 KPI bento, Recharts monthly revenue line & deals won bar charts, inline follow-up completion, latest 10 recent activities), Organizations/Contacts/Deals list & detail views with duplicate warnings and timelines, and six-column `@dnd-kit` Pipeline board with unified stage-mix meter and live totals.
-  - **Phase 8**: 15 passing Vitest frontend unit tests, 6 passing Playwright E2E browser suites, and live browser visual inspection across all screens with zero console errors and zero external network requests.
+  - **Phase 8**: 15 passing Vitest frontend unit tests, 6 passing Playwright E2E browser suites, live browser visual inspection across all screens with zero console errors and zero external network requests, and `npm test` documented in `AGENTS.md` with full suite runner in `scripts/run-tests.mjs`.
 
 ## Next (post-MVP)
 
