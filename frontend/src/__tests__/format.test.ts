@@ -22,6 +22,7 @@ describe("format and date helpers", () => {
     expect(calcExpectedRevenue(20000, 25)).toBe(5000);
     expect(calcExpectedRevenue(14000, 60)).toBe(8400);
     expect(calcExpectedRevenue(100, 33)).toBe(33);
+    expect(calcExpectedRevenue(50, 25)).toBe(13);
   });
 
   it("evaluates overdue strictly before today (< today)", () => {

@@ -50,6 +50,14 @@ def create_app() -> FastAPI:
     ) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 
+    @app.exception_handler(Exception)
+    async def internal_error_handler(
+        _request: Request, _exc: Exception
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=500, content={"detail": "Internal server error"}
+        )
+
     app.include_router(health.router, prefix="/api")
     app.include_router(dashboard.router, prefix="/api")
     app.include_router(search.router, prefix="/api")

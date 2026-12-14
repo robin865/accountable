@@ -40,6 +40,7 @@ export function ActivityFormModal({
   const [contactId, setContactId] = useState<string>("");
   const [dealId, setDealId] = useState<string>("");
   const [occurredAt, setOccurredAt] = useState("");
+  const [occurredAtDirty, setOccurredAtDirty] = useState(false);
   const [followUpDate, setFollowUpDate] = useState("");
   const [isDone, setIsDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +65,7 @@ export function ActivityFormModal({
       setFollowUpDate("");
       setIsDone(false);
     }
+    setOccurredAtDirty(false);
     setError(null);
   }, [open, initial, defaultContactId, defaultDealId]);
 
@@ -78,10 +80,16 @@ export function ActivityFormModal({
       return;
     }
 
-    const parsedOccurredAt = fromDatetimeLocalValue(occurredAt);
-    if (occurredAt.trim() && !parsedOccurredAt) {
-      setError("Occurred at must be a valid date and time.");
-      return;
+    let occurredAtPayload: { occurred_at: string } | Record<string, never> = {};
+    if (occurredAtDirty) {
+      const parsedOccurredAt = fromDatetimeLocalValue(occurredAt);
+      if (occurredAt.trim() && !parsedOccurredAt) {
+        setError("Occurred at must be a valid date and time.");
+        return;
+      }
+      if (parsedOccurredAt) {
+        occurredAtPayload = { occurred_at: parsedOccurredAt };
+      }
     }
 
     setSaving(true);
@@ -92,7 +100,7 @@ export function ActivityFormModal({
         description: description.trim(),
         contact_id: contactId ? Number(contactId) : null,
         deal_id: dealId ? Number(dealId) : null,
-        ...(parsedOccurredAt ? { occurred_at: parsedOccurredAt } : {}),
+        ...occurredAtPayload,
         follow_up_date: followUpDate.trim() || null,
         is_done: followUpDate.trim() ? isDone : false,
       });
@@ -131,7 +139,10 @@ export function ActivityFormModal({
                 id="act-occurred-at"
                 type="datetime-local"
                 value={occurredAt}
-                onChange={(e) => setOccurredAt(e.target.value)}
+                onChange={(e) => {
+                  setOccurredAt(e.target.value);
+                  setOccurredAtDirty(true);
+                }}
               />
             </div>
           </div>

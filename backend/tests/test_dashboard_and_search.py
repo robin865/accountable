@@ -164,3 +164,20 @@ def test_not_found_and_year_boundary_monthly_won(empty_client):
     by_month = {m["month"]: m for m in dash["monthly_won"]}
     assert by_month["2025-12"]["revenue_won"] == 40000
     assert by_month["2026-02"]["revenue_won"] == 25000
+
+
+def test_unhandled_server_error_returns_json_detail():
+    from fastapi.testclient import TestClient
+
+    from backend.app.main import create_app
+
+    app = create_app()
+
+    @app.get("/api/_boom")
+    def boom():
+        raise RuntimeError("boom")
+
+    with TestClient(app, raise_server_exceptions=False) as tc:
+        resp = tc.get("/api/_boom")
+    assert resp.status_code == 500
+    assert resp.json() == {"detail": "Internal server error"}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { crmApi } from "../api/crm";
@@ -37,7 +37,10 @@ export function OrganizationDetailPage() {
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
 
+  const requestIdRef = useRef(0);
+
   const load = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setError(null);
     try {
       const [detail, orgList, contactList, dealList] = await Promise.all([
@@ -46,11 +49,13 @@ export function OrganizationDetailPage() {
         crmApi.listContacts(),
         crmApi.listDeals(),
       ]);
+      if (reqId !== requestIdRef.current) return;
       setOrg(detail);
       setAllOrgs(orgList);
       setAllContacts(contactList);
       setAllDeals(dealList);
     } catch (err) {
+      if (reqId !== requestIdRef.current) return;
       setError(
         err instanceof Error ? err.message : "Could not load organization."
       );
@@ -58,7 +63,10 @@ export function OrganizationDetailPage() {
   }, [orgId]);
 
   useEffect(() => {
-    load();
+    void load();
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [load]);
 
   async function handleDeleteActivity(activity: Activity) {

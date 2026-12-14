@@ -22,7 +22,8 @@ def local_today_iso() -> str:
 
 
 def calc_expected_revenue(value: int, probability: int) -> int:
-    return round(value * probability / 100)
+    # Half-up integer rounding to match frontend Math.round() for non-negative values
+    return (value * probability + 50) // 100
 
 
 def is_deal_overdue(stage: str, close_date: str | None, today: str | None = None) -> bool:

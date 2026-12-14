@@ -72,11 +72,11 @@ test.describe("Empty states, inline validation, duplicate warnings, Esc shortcut
     expect(seedEnv.ACCOUNTABLE_E2E_DB_PATH).toBeTruthy();
     seedEnv.ACCOUNTABLE_DB_PATH = seedEnv.ACCOUNTABLE_E2E_DB_PATH;
 
-    const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-    execFileSync(npmCmd, ["run", "seed"], {
+    execFileSync("npm", ["run", "seed"], {
       cwd: repoRoot,
       env: seedEnv,
       stdio: "pipe",
+      shell: process.platform === "win32",
     });
 
     await page.reload();

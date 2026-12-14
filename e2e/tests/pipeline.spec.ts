@@ -21,6 +21,7 @@ test.describe("Pipeline six-column board drag-and-drop and quick-add", () => {
   }) => {
     await page.goto("/pipeline");
     await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible();
+    await expect(page.getByTestId("col-expected-Won")).toContainText(/^Exp \$/);
 
     // Quick-add a deal directly into Proposal column
     await page.getByRole("button", { name: "Add deal in Proposal" }).click();
@@ -55,6 +56,34 @@ test.describe("Pipeline six-column board drag-and-drop and quick-add", () => {
     await expect(
       page.getByTestId("pipeline-col-New").locator("article").first()
     ).toHaveAttribute("data-deal-name", lastBefore!);
+
+    // Drag top card of New into the empty bottom space below the last card of New -> moves to bottom & persists
+    const newColAfterReload = page.getByTestId("pipeline-col-New");
+    const topCard = newColAfterReload.locator("article").first();
+    const bottomCard = newColAfterReload.locator("article").last();
+    const topCardName = (await topCard.getAttribute("data-deal-name"))!;
+    const topBox = (await topCard.boundingBox())!;
+    const bottomBox = (await bottomCard.boundingBox())!;
+    const colBox = (await newColAfterReload.boundingBox())!;
+    const emptyBottomY = Math.min(
+      bottomBox.y + bottomBox.height + 40,
+      colBox.y + colBox.height - 10
+    );
+    await page.mouse.move(topBox.x + topBox.width / 2, topBox.y + topBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(colBox.x + colBox.width / 2, emptyBottomY, {
+      steps: 16,
+    });
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+    await expect(newColAfterReload.locator("article").last()).toHaveAttribute(
+      "data-deal-name",
+      topCardName
+    );
+    await page.reload();
+    await expect(
+      page.getByTestId("pipeline-col-New").locator("article").last()
+    ).toHaveAttribute("data-deal-name", topCardName);
 
     // Drag Pipeline Smoke Deal from Proposal -> Won
     const openTotalBefore = await page.getByTestId("pipeline-open-total").textContent();

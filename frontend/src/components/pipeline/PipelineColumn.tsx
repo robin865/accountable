@@ -56,7 +56,7 @@ export function PipelineColumn({ stage, deals, onAddDeal }: PipelineColumnProps)
         <div className="col-numbers mono">
           <span data-testid={`col-total-${stage}`}>{formatCurrency(totalValue)}</span>
           <span className="col-expected" data-testid={`col-expected-${stage}`}>
-            {stage === "Won" ? "100%" : `Exp ${formatCurrency(expectedRevenue)}`}
+            {`Exp ${formatCurrency(expectedRevenue)}`}
           </span>
         </div>
       </div>

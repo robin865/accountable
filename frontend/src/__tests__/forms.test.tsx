@@ -229,15 +229,97 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
       (screen.getByLabelText("Occurred at") as HTMLInputElement).value
     ).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
     await user.click(screen.getByRole("button", { name: "Log activity" }));
+    expect(onSave).toHaveBeenCalledWith({
+      type: "note",
+      description: "Follow up on MSA",
+      contact_id: null,
+      deal_id: 100,
+      follow_up_date: "2027-01-15",
+      is_done: false,
+    });
+
+    // Editing Occurred at explicitly sends ISO-8601 UTC timestamp
+    onSave.mockClear();
+    const { rerender } = render(
+      <ActivityFormModal
+        open={true}
+        initial={{
+          id: 9,
+          type: "call",
+          is_system: false,
+          contact_id: 10,
+          contact_name: "Elena Vasquez",
+          deal_id: null,
+          deal_name: null,
+          organization_id: 1,
+          organization_name: "Northstar Logistics",
+          description: "Initial call",
+          occurred_at: "2026-12-10T10:15:42Z",
+          follow_up_date: null,
+          is_done: false,
+          is_overdue: false,
+          is_due_today: false,
+          created_at: "",
+          updated_at: "",
+        }}
+        contacts={sampleContacts}
+        deals={sampleDeals}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+
+    const editDialogs = screen.getAllByRole("dialog");
+    const editDialog = editDialogs[editDialogs.length - 1];
+    const editSaveBtn = editDialog.querySelector('button[type="submit"]') as HTMLButtonElement;
+    // Untouched Occurred at on edit preserves existing seconds by omitting occurred_at
+    await user.click(editSaveBtn);
+    expect(onSave).toHaveBeenCalledWith({
+      type: "call",
+      description: "Initial call",
+      contact_id: 10,
+      deal_id: null,
+      follow_up_date: null,
+      is_done: false,
+    });
+
+    // Explicitly changing Occurred at sends the updated UTC timestamp
+    onSave.mockClear();
+    rerender(
+      <ActivityFormModal
+        open={true}
+        initial={{
+          id: 9,
+          type: "call",
+          is_system: false,
+          contact_id: 10,
+          contact_name: "Elena Vasquez",
+          deal_id: null,
+          deal_name: null,
+          organization_id: 1,
+          organization_name: "Northstar Logistics",
+          description: "Initial call",
+          occurred_at: "2026-12-10T10:15:42Z",
+          follow_up_date: null,
+          is_done: false,
+          is_overdue: false,
+          is_due_today: false,
+          created_at: "",
+          updated_at: "",
+        }}
+        contacts={sampleContacts}
+        deals={sampleDeals}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    const occurredInput = editDialog.querySelector("#act-occurred-at") as HTMLInputElement;
+    await user.clear(occurredInput);
+    await user.type(occurredInput, "2026-12-10T11:30");
+    await user.click(editSaveBtn);
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        type: "note",
-        description: "Follow up on MSA",
-        contact_id: null,
-        deal_id: 100,
         occurred_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
-        follow_up_date: "2027-01-15",
-        is_done: false,
       })
     );
   });

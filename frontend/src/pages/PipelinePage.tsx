@@ -122,6 +122,9 @@ export function PipelinePage() {
   const originDealRef = useRef<Deal | null>(null);
   const latestMapRef = useRef<StageMap>(dealsByStage);
   latestMapRef.current = dealsByStage;
+  const moveSeqRef = useRef(0);
+  const pendingMovesRef = useRef(0);
+  const moveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -137,7 +140,7 @@ export function PipelinePage() {
         crmApi.listContacts(),
       ]);
       if (isCancelled?.()) return;
-      if (!snapshotRef.current) {
+      if (!snapshotRef.current && pendingMovesRef.current === 0) {
         setDealsByStage(groupDealsByStage(dealList));
       }
       setOrganizations(orgList);
@@ -264,20 +267,38 @@ export function PipelinePage() {
         targetStage = activeLoc.stage;
         targetIndex = overLoc.index;
       }
-    } else if (colStage && colStage !== activeLoc.stage) {
-      const baseDeal = originalDeal ?? finalMap[activeLoc.stage][activeLoc.index];
-      const moved = applyOptimisticStageFields(baseDeal, colStage);
-      const nextSrc = finalMap[activeLoc.stage]
-        .filter((d) => d.id !== activeId)
-        .map((d, idx) => ({ ...d, position: idx }));
-      const nextDest = [...finalMap[colStage], moved].map((d, idx) => ({
-        ...d,
-        position: idx,
-      }));
-      finalMap = { ...finalMap, [activeLoc.stage]: nextSrc, [colStage]: nextDest };
-      setDealsByStage(finalMap);
-      targetStage = colStage;
-      targetIndex = nextDest.length - 1;
+    } else if (colStage) {
+      if (colStage !== activeLoc.stage) {
+        const baseDeal = originalDeal ?? finalMap[activeLoc.stage][activeLoc.index];
+        const moved = applyOptimisticStageFields(baseDeal, colStage);
+        const nextSrc = finalMap[activeLoc.stage]
+          .filter((d) => d.id !== activeId)
+          .map((d, idx) => ({ ...d, position: idx }));
+        const nextDest = [...finalMap[colStage], moved].map((d, idx) => ({
+          ...d,
+          position: idx,
+        }));
+        finalMap = { ...finalMap, [activeLoc.stage]: nextSrc, [colStage]: nextDest };
+        setDealsByStage(finalMap);
+        targetStage = colStage;
+        targetIndex = nextDest.length - 1;
+      } else if (finalMap[colStage].length > 1) {
+        const translated = active.rect.current.translated;
+        const dropAtTop =
+          translated !== null && translated.top < over.rect.top + 85;
+        const edgeIndex = dropAtTop ? 0 : finalMap[colStage].length - 1;
+        if (activeLoc.index !== edgeIndex) {
+          const reordered = arrayMove(
+            finalMap[colStage],
+            activeLoc.index,
+            edgeIndex
+          ).map((d, idx) => ({ ...d, position: idx }));
+          finalMap = { ...finalMap, [colStage]: reordered };
+          setDealsByStage(finalMap);
+          targetStage = colStage;
+          targetIndex = edgeIndex;
+        }
+      }
     }
 
     if (targetStage === origin.stage && targetIndex === origin.index) {
@@ -285,18 +306,40 @@ export function PipelinePage() {
       return;
     }
 
-    try {
-      await crmApi.moveDeal(activeId, targetStage, targetIndex);
-      const refreshed = await crmApi.listDeals();
-      setDealsByStage(groupDealsByStage(refreshed));
-    } catch (err) {
-      setDealsByStage(snapshot);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not move deal. Changes were reverted."
-      );
-    }
+    const seq = ++moveSeqRef.current;
+    pendingMovesRef.current += 1;
+
+    moveQueueRef.current = moveQueueRef.current.then(async () => {
+      try {
+        await crmApi.moveDeal(activeId, targetStage, targetIndex);
+        if (seq === moveSeqRef.current && !snapshotRef.current) {
+          const refreshed = await crmApi.listDeals();
+          if (seq === moveSeqRef.current && !snapshotRef.current) {
+            setDealsByStage(groupDealsByStage(refreshed));
+          }
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not move deal. Changes were reverted."
+        );
+        if (seq === moveSeqRef.current && !snapshotRef.current) {
+          setDealsByStage(snapshot);
+        } else if (!snapshotRef.current) {
+          try {
+            const refreshed = await crmApi.listDeals();
+            if (!snapshotRef.current) {
+              setDealsByStage(groupDealsByStage(refreshed));
+            }
+          } catch {
+            // Keep existing error banner visible
+          }
+        }
+      } finally {
+        pendingMovesRef.current = Math.max(0, pendingMovesRef.current - 1);
+      }
+    });
   }
 
   return (

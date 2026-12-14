@@ -104,6 +104,18 @@ def test_deal_validation_stage_defaults_and_overdue(empty_client):
     assert patched["probability"] == 65
     assert patched["expected_revenue"] == 14300
 
+    # Half-up expected revenue rounding matches frontend Math.round (50 * 25% = 12.5 -> 13)
+    d_half = empty_client.post(
+        "/api/deals",
+        json={
+            "name": "Half Up Deal",
+            "organization_id": org1["id"],
+            "stage": "Qualified",
+            "value": 50,
+        },
+    ).json()
+    assert d_half["expected_revenue"] == 13
+
 
 def test_pipeline_move_reordering_stage_changes_and_reopen(empty_client):
     org = empty_client.post("/api/organizations", json={"name": "Pipe Org"}).json()
