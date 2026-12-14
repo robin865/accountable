@@ -27,7 +27,9 @@ def test_auto_seed_on_empty_db_and_idempotency(client):
     assert len(client.get("/api/organizations").json()) == 8
 
 
-def test_reset_and_seed_restores_baseline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_reset_and_seed_restores_baseline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     db_file = tmp_path / "reset_test.db"
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(db_file))

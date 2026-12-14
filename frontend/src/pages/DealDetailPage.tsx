@@ -17,10 +17,117 @@ import { DealFormModal } from "../components/forms/DealFormModal";
 import { ActivityFormModal } from "../components/forms/ActivityFormModal";
 import { ActivityTimeline } from "../components/timeline/ActivityTimeline";
 
-export function DealDetailPage() {
-  const { id } = useParams();
+interface DealDetailActionsProps {
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+function DealDetailActions({ onEdit, onDelete }: DealDetailActionsProps) {
+  return (
+    <>
+      <Link to="/deals" className="btn btn-secondary">
+        <ArrowLeft size={15} />
+        Deals
+      </Link>
+      <button type="button" className="btn btn-secondary" onClick={onEdit}>
+        <Pencil size={15} />
+        Edit
+      </button>
+      <button type="button" className="btn btn-danger" onClick={onDelete}>
+        <Trash2 size={15} />
+        Delete
+      </button>
+    </>
+  );
+}
+
+function DealMetricsStrip({ deal }: { deal: DealDetail }) {
+  return (
+    <section className="metrics-strip">
+      <div className="metric-card">
+        <div className="metric-card-label">Value</div>
+        <div className="metric-card-val mono">{formatCurrency(deal.value)}</div>
+      </div>
+      <div className="metric-card">
+        <div className="metric-card-label">Probability</div>
+        <div className="metric-card-val mono">{deal.probability}%</div>
+      </div>
+      <div className="metric-card">
+        <div className="metric-card-label">Expected revenue</div>
+        <div
+          className="metric-card-val mono"
+          style={{ color: "var(--color-primary-text)" }}
+        >
+          {formatCurrency(deal.expected_revenue)}
+        </div>
+      </div>
+      <div className="metric-card">
+        <div className="metric-card-label">Close date</div>
+        <div
+          className="metric-card-val mono"
+          style={{
+            fontSize: 18,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <span>{deal.close_date || "None"}</span>
+          {deal.is_overdue && <OverdueBadge />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DealSummaryPanel({ deal }: { deal: DealDetail }) {
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Deal summary</h2>
+        <StageBadge stage={deal.stage} />
+      </div>
+      <div className="meta-list">
+        <div>
+          <div className="meta-item-label">Organization</div>
+          <div className="meta-item-val">
+            <Link to={`/organizations/${deal.organization.id}`}>
+              {deal.organization.name}
+            </Link>
+          </div>
+        </div>
+        <div>
+          <div className="meta-item-label">Main contact</div>
+          <div className="meta-item-val">
+            {deal.contact ? (
+              <Link to={`/contacts/${deal.contact.id}`}>
+                {deal.contact.name}
+              </Link>
+            ) : (
+              "None"
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="meta-item-label">Stage</div>
+          <div className="meta-item-val">{deal.stage}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function fetchDealDetailBundle(dealId: number) {
+  return Promise.all([
+    crmApi.getDeal(dealId),
+    crmApi.listOrganizations(),
+    crmApi.listContacts(),
+    crmApi.listDeals(),
+  ]);
+}
+
+function DealDetailView({ dealId }: { dealId: number }) {
   const navigate = useNavigate();
-  const dealId = Number(id);
 
   const [deal, setDeal] = useState<DealDetail | null>(null);
   const [allOrgs, setAllOrgs] = useState<Organization[]>([]);
@@ -39,12 +146,8 @@ export function DealDetailPage() {
     const reqId = ++requestIdRef.current;
     setError(null);
     try {
-      const [detail, orgList, contactList, dealList] = await Promise.all([
-        crmApi.getDeal(dealId),
-        crmApi.listOrganizations(),
-        crmApi.listContacts(),
-        crmApi.listDeals(),
-      ]);
+      const [detail, orgList, contactList, dealList] =
+        await fetchDealDetailBundle(dealId);
       if (reqId !== requestIdRef.current) return;
       setDeal(detail);
       setAllOrgs(orgList);
@@ -57,18 +160,33 @@ export function DealDetailPage() {
   }, [dealId]);
 
   useEffect(() => {
-    void load();
+    const reqId = ++requestIdRef.current;
+    fetchDealDetailBundle(dealId)
+      .then(([detail, orgList, contactList, dealList]) => {
+        if (reqId !== requestIdRef.current) return;
+        setDeal(detail);
+        setAllOrgs(orgList);
+        setAllContacts(contactList);
+        setAllDeals(dealList);
+        setError(null);
+      })
+      .catch((err) => {
+        if (reqId !== requestIdRef.current) return;
+        setError(err instanceof Error ? err.message : "Could not load deal.");
+      });
     return () => {
       requestIdRef.current += 1;
     };
-  }, [load]);
+  }, [dealId]);
 
   async function handleDeleteActivity(activity: Activity) {
     try {
       await crmApi.deleteActivity(activity.id);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete activity.");
+      setError(
+        err instanceof Error ? err.message : "Could not delete activity.",
+      );
     }
   }
 
@@ -77,7 +195,9 @@ export function DealDetailPage() {
       await crmApi.updateActivity(activity.id, { is_done: !activity.is_done });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update follow-up.");
+      setError(
+        err instanceof Error ? err.message : "Could not update follow-up.",
+      );
     }
   }
 
@@ -89,28 +209,10 @@ export function DealDetailPage() {
       onRetry={load}
       actions={
         deal && (
-          <>
-            <Link to="/deals" className="btn btn-secondary">
-              <ArrowLeft size={15} />
-              Deals
-            </Link>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setEditOpen(true)}
-            >
-              <Pencil size={15} />
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 size={15} />
-              Delete
-            </button>
-          </>
+          <DealDetailActions
+            onEdit={() => setEditOpen(true)}
+            onDelete={() => setDeleteOpen(true)}
+          />
         )
       }
     >
@@ -122,76 +224,8 @@ export function DealDetailPage() {
         </div>
       ) : (
         <>
-          <section className="metrics-strip">
-            <div className="metric-card">
-              <div className="metric-card-label">Value</div>
-              <div className="metric-card-val mono">
-                {formatCurrency(deal.value)}
-              </div>
-            </div>
-            <div className="metric-card">
-              <div className="metric-card-label">Probability</div>
-              <div className="metric-card-val mono">{deal.probability}%</div>
-            </div>
-            <div className="metric-card">
-              <div className="metric-card-label">Expected revenue</div>
-              <div
-                className="metric-card-val mono"
-                style={{ color: "var(--color-primary-text)" }}
-              >
-                {formatCurrency(deal.expected_revenue)}
-              </div>
-            </div>
-            <div className="metric-card">
-              <div className="metric-card-label">Close date</div>
-              <div
-                className="metric-card-val mono"
-                style={{
-                  fontSize: 18,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <span>{deal.close_date || "None"}</span>
-                {deal.is_overdue && <OverdueBadge />}
-              </div>
-            </div>
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Deal summary</h2>
-              <StageBadge stage={deal.stage} />
-            </div>
-            <div className="meta-list">
-              <div>
-                <div className="meta-item-label">Organization</div>
-                <div className="meta-item-val">
-                  <Link to={`/organizations/${deal.organization.id}`}>
-                    {deal.organization.name}
-                  </Link>
-                </div>
-              </div>
-              <div>
-                <div className="meta-item-label">Main contact</div>
-                <div className="meta-item-val">
-                  {deal.contact ? (
-                    <Link to={`/contacts/${deal.contact.id}`}>
-                      {deal.contact.name}
-                    </Link>
-                  ) : (
-                    "None"
-                  )}
-                </div>
-              </div>
-              <div>
-                <div className="meta-item-label">Stage</div>
-                <div className="meta-item-val">{deal.stage}</div>
-              </div>
-            </div>
-          </section>
-
+          <DealMetricsStrip deal={deal} />
+          <DealSummaryPanel deal={deal} />
           <ActivityTimeline
             items={deal.timeline}
             onLogNew={() => {
@@ -251,4 +285,9 @@ export function DealDetailPage() {
       />
     </AppShell>
   );
+}
+
+export function DealDetailPage() {
+  const { id } = useParams();
+  return <DealDetailView key={id} dealId={Number(id)} />;
 }

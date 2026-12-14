@@ -26,14 +26,14 @@ describe("DeleteConfirmDialog", () => {
         recordName="Acme Corp"
         onClose={vi.fn()}
         onConfirm={onConfirm}
-      />
+      />,
     );
 
     await waitFor(() => {
       expect(
         screen.getByText(
-          "Deleting Acme Corp will also delete 3 contacts, 4 deals, and 9 activities."
-        )
+          "Deleting Acme Corp will also delete 3 contacts, 4 deals, and 9 activities.",
+        ),
       ).toBeInTheDocument();
     });
 
@@ -56,14 +56,14 @@ describe("DeleteConfirmDialog", () => {
         recordName="Jane Doe"
         onClose={vi.fn()}
         onConfirm={vi.fn()}
-      />
+      />,
     );
 
     await waitFor(() => {
       expect(
         screen.getByText(
-          "Deleting Jane Doe will unlink 2 deals (the deals will be kept), delete 1 contact-only activity, and keep 1 shared activity on their deals."
-        )
+          "Deleting Jane Doe will unlink 2 deals (the deals will be kept), delete 1 contact-only activity, and keep 1 shared activity on their deals.",
+        ),
       ).toBeInTheDocument();
     });
   });
@@ -71,7 +71,10 @@ describe("DeleteConfirmDialog", () => {
   it("clears stale impact text and disables Delete when loading impact fails", async () => {
     const spy = vi
       .spyOn(crmApi, "getDealDeleteImpact")
-      .mockResolvedValueOnce({ activities_to_delete: 2, activities_to_unlink: 0 })
+      .mockResolvedValueOnce({
+        activities_to_delete: 2,
+        activities_to_unlink: 0,
+      })
       .mockRejectedValueOnce(new Error("Backend unreachable"));
 
     const { rerender } = render(
@@ -82,7 +85,7 @@ describe("DeleteConfirmDialog", () => {
         recordName="First Deal"
         onClose={vi.fn()}
         onConfirm={vi.fn()}
-      />
+      />,
     );
 
     await waitFor(() => {
@@ -97,7 +100,7 @@ describe("DeleteConfirmDialog", () => {
         recordName="Second Deal"
         onClose={vi.fn()}
         onConfirm={vi.fn()}
-      />
+      />,
     );
 
     await waitFor(() => {

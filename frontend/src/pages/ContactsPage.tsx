@@ -36,8 +36,24 @@ export function ContactsPage() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    Promise.all([crmApi.listContacts(), crmApi.listOrganizations()])
+      .then(([cList, oList]) => {
+        if (cancelled) return;
+        setContacts(cList);
+        setOrganizations(oList);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load contacts.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredContacts = useMemo(() => {
     if (statusFilter === "all") return contacts;
@@ -120,7 +136,7 @@ export function ContactsPage() {
         ),
       },
     ],
-    []
+    [],
   );
 
   const filterButtons: Array<{ value: StatusFilter; label: string }> = [

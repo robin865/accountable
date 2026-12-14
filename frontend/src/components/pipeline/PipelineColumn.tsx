@@ -1,5 +1,8 @@
 import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import type { Deal, DealStage } from "../../types/crm";
 import { STAGE_COLORS, formatCurrency } from "../../utils/format";
 import { DealCard } from "./DealCard";
@@ -10,7 +13,11 @@ interface PipelineColumnProps {
   onAddDeal: (stage: DealStage) => void;
 }
 
-export function PipelineColumn({ stage, deals, onAddDeal }: PipelineColumnProps) {
+export function PipelineColumn({
+  stage,
+  deals,
+  onAddDeal,
+}: PipelineColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `col-${stage}`,
     data: { stage },
@@ -54,7 +61,9 @@ export function PipelineColumn({ stage, deals, onAddDeal }: PipelineColumnProps)
         </div>
 
         <div className="col-numbers mono">
-          <span data-testid={`col-total-${stage}`}>{formatCurrency(totalValue)}</span>
+          <span data-testid={`col-total-${stage}`}>
+            {formatCurrency(totalValue)}
+          </span>
           <span className="col-expected" data-testid={`col-expected-${stage}`}>
             {`Exp ${formatCurrency(expectedRevenue)}`}
           </span>

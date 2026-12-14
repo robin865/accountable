@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has("Content-Type")) {
@@ -23,7 +23,7 @@ export async function apiRequest<T>(
   } catch {
     throw new ApiError(
       "Could not reach the Accountable backend. Confirm the server is running and try again.",
-      0
+      0,
     );
   }
 

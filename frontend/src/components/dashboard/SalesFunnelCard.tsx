@@ -64,7 +64,9 @@ export function SalesFunnelCard({ stages }: SalesFunnelCardProps) {
                   {formatCurrency(item.expected_revenue)}
                 </div>
                 <div className="geo-exp">
-                  {item.stage === "Won" ? "Closed won" : `Expected (${avgProb}%)`}
+                  {item.stage === "Won"
+                    ? "Closed won"
+                    : `Expected (${avgProb}%)`}
                 </div>
               </div>
             </Link>

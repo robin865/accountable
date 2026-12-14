@@ -51,7 +51,7 @@ export function ActivitiesPage() {
       setDeals(dealList);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not load CRM records."
+        err instanceof Error ? err.message : "Could not load CRM records.",
       );
     }
   }, []);
@@ -71,18 +71,38 @@ export function ActivitiesPage() {
       } catch (err) {
         if (isCancelled?.()) return;
         setError(
-          err instanceof Error ? err.message : "Could not load activities."
+          err instanceof Error ? err.message : "Could not load activities.",
         );
       } finally {
         if (!isCancelled?.()) setLoading(false);
       }
     },
-    [typeFilter, orgFilter, followUpFilter, searchText]
+    [typeFilter, orgFilter, followUpFilter, searchText],
   );
 
   useEffect(() => {
-    loadMetadata();
-  }, [loadMetadata]);
+    let cancelled = false;
+    Promise.all([
+      crmApi.listOrganizations(),
+      crmApi.listContacts(),
+      crmApi.listDeals(),
+    ])
+      .then(([orgList, contactList, dealList]) => {
+        if (cancelled) return;
+        setOrganizations(orgList);
+        setContacts(contactList);
+        setDeals(dealList);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load CRM records.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,7 +122,7 @@ export function ActivitiesPage() {
       await loadActivities();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not delete activity."
+        err instanceof Error ? err.message : "Could not delete activity.",
       );
     }
   }
@@ -113,7 +133,7 @@ export function ActivitiesPage() {
       await loadActivities();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not update follow-up."
+        err instanceof Error ? err.message : "Could not update follow-up.",
       );
     }
   }

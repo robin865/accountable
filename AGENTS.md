@@ -11,8 +11,11 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STATUS.md`: how to run the app and what's done so far
 - `docs/REVIEW.md`: review policy applied before merging changes
 
-## Testing
+## Testing and Checks
 
-- Run `npm test` to execute all backend unit tests (`pytest`), frontend unit tests (`Vitest`), and browser end-to-end tests (`Playwright`). It runs against isolated temporary databases (leaving local user data untouched) and exits non-zero if any suite fails.
+- Run `npm run check` to run all quality gates: frontend formatting (Prettier), frontend linting (ESLint with TypeScript, React Hooks, accessibility, and max cyclomatic complexity 15), frontend type-checking (`tsc`), backend formatting and linting (`ruff format --check` and `ruff check` with `C901` max complexity 15), backend type-checking (`ty`), secret scanning (`gitleaks`), and the full `npm test` suite (requiring at least 80% unit test coverage for both backend and frontend). Exits non-zero if any check fails.
+- Run `npm run check:quick` to run all of the above checks without the Playwright browser end-to-end tests.
+- Run `npm run format` to auto-format both frontend (Prettier) and backend (`ruff format`).
+- Run `npm test` to execute all backend unit tests (`pytest` with >=80% coverage), frontend unit tests (`Vitest` with >=80% coverage), and browser end-to-end tests (`Playwright`). It runs against isolated temporary databases (leaving local user data untouched) and exits non-zero if any suite fails.
 
 Update `docs/STATUS.md` when you finish a piece of work

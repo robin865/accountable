@@ -55,7 +55,7 @@ function groupDealsByStage(deals: Deal[]): StageMap {
 
 function findDealLocation(
   map: StageMap,
-  dealId: number
+  dealId: number,
 ): { stage: DealStage; index: number } | null {
   for (const stage of DEAL_STAGES) {
     const idx = map[stage].findIndex((d) => d.id === dealId);
@@ -107,6 +107,121 @@ function applyOptimisticStageFields(deal: Deal, nextStage: DealStage): Deal {
   };
 }
 
+interface DragDropOutcome {
+  nextMap: StageMap;
+  changed: boolean;
+  targetStage: DealStage;
+  targetIndex: number;
+}
+
+function reorderStage(
+  map: StageMap,
+  stage: DealStage,
+  fromIndex: number,
+  toIndex: number,
+): StageMap {
+  const reordered = arrayMove(map[stage], fromIndex, toIndex).map((d, idx) => ({
+    ...d,
+    position: idx,
+  }));
+  return { ...map, [stage]: reordered };
+}
+
+function moveDealToColumnEnd(
+  map: StageMap,
+  activeId: number,
+  fromStage: DealStage,
+  fromIndex: number,
+  toStage: DealStage,
+  originalDeal: Deal | null,
+): { nextMap: StageMap; targetIndex: number } {
+  const baseDeal = originalDeal ?? map[fromStage][fromIndex];
+  const moved = applyOptimisticStageFields(baseDeal, toStage);
+  const nextSrc = map[fromStage]
+    .filter((d) => d.id !== activeId)
+    .map((d, idx) => ({ ...d, position: idx }));
+  const nextDest = [...map[toStage], moved].map((d, idx) => ({
+    ...d,
+    position: idx,
+  }));
+  return {
+    nextMap: { ...map, [fromStage]: nextSrc, [toStage]: nextDest },
+    targetIndex: nextDest.length - 1,
+  };
+}
+
+function resolveDragDrop(
+  currentMap: StageMap,
+  activeId: number,
+  activeLoc: { stage: DealStage; index: number },
+  event: DragEndEvent,
+  originalDeal: Deal | null,
+): DragDropOutcome {
+  const { active, over } = event;
+  const unchanged: DragDropOutcome = {
+    nextMap: currentMap,
+    changed: false,
+    targetStage: activeLoc.stage,
+    targetIndex: activeLoc.index,
+  };
+  if (!over) return unchanged;
+
+  const overDealId = parseDealId(over.id);
+  if (overDealId !== null) {
+    const overLoc = findDealLocation(currentMap, overDealId);
+    if (
+      overLoc &&
+      overLoc.stage === activeLoc.stage &&
+      overLoc.index !== activeLoc.index
+    ) {
+      return {
+        nextMap: reorderStage(
+          currentMap,
+          activeLoc.stage,
+          activeLoc.index,
+          overLoc.index,
+        ),
+        changed: true,
+        targetStage: activeLoc.stage,
+        targetIndex: overLoc.index,
+      };
+    }
+    return unchanged;
+  }
+
+  const colStage = parseStageFromColId(over.id);
+  if (!colStage) return unchanged;
+
+  if (colStage !== activeLoc.stage) {
+    const { nextMap, targetIndex } = moveDealToColumnEnd(
+      currentMap,
+      activeId,
+      activeLoc.stage,
+      activeLoc.index,
+      colStage,
+      originalDeal,
+    );
+    return { nextMap, changed: true, targetStage: colStage, targetIndex };
+  }
+
+  if (currentMap[colStage].length > 1) {
+    const translated = active.rect.current.translated;
+    const dropAtTop =
+      translated !== null && translated.top < over.rect.top + 85;
+    const edgeIndex = dropAtTop ? 0 : currentMap[colStage].length - 1;
+    if (activeLoc.index !== edgeIndex) {
+      return {
+        nextMap: reorderStage(currentMap, colStage, activeLoc.index, edgeIndex),
+        changed: true,
+        targetStage: colStage,
+        targetIndex: edgeIndex,
+      };
+    }
+  }
+
+  return unchanged;
+}
+
 export function PipelinePage() {
   const [dealsByStage, setDealsByStage] = useState<StageMap>(emptyStageMap);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -121,14 +236,19 @@ export function PipelinePage() {
   const originRef = useRef<{ stage: DealStage; index: number } | null>(null);
   const originDealRef = useRef<Deal | null>(null);
   const latestMapRef = useRef<StageMap>(dealsByStage);
-  latestMapRef.current = dealsByStage;
   const moveSeqRef = useRef(0);
   const pendingMovesRef = useRef(0);
   const moveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
+  useEffect(() => {
+    latestMapRef.current = dealsByStage;
+  }, [dealsByStage]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
 
   const load = useCallback(async (isCancelled?: () => boolean) => {
@@ -153,11 +273,30 @@ export function PipelinePage() {
 
   useEffect(() => {
     let cancelled = false;
-    load(() => cancelled);
+    Promise.all([
+      crmApi.listDeals(),
+      crmApi.listOrganizations(),
+      crmApi.listContacts(),
+    ])
+      .then(([dealList, orgList, contactList]) => {
+        if (cancelled) return;
+        if (!snapshotRef.current && pendingMovesRef.current === 0) {
+          setDealsByStage(groupDealsByStage(dealList));
+        }
+        setOrganizations(orgList);
+        setContacts(contactList);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load pipeline.",
+        );
+      });
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, []);
 
   function handleDragStart(event: DragStartEvent) {
     const dealId = parseDealId(event.active.id);
@@ -210,7 +349,8 @@ export function PipelinePage() {
     setDealsByStage((prev) => {
       const srcLoc = findDealLocation(prev, activeId);
       if (!srcLoc || srcLoc.stage === overStage) return prev;
-      const baseDeal = originDealRef.current ?? prev[srcLoc.stage][srcLoc.index];
+      const baseDeal =
+        originDealRef.current ?? prev[srcLoc.stage][srcLoc.index];
       const moved = applyOptimisticStageFields(baseDeal, overStage!);
       const nextSrc = prev[srcLoc.stage].filter((d) => d.id !== activeId);
       const nextDest = [...prev[overStage!]];
@@ -224,7 +364,54 @@ export function PipelinePage() {
     });
   }
 
-  async function handleDragEnd(event: DragEndEvent) {
+  async function recoverAfterMoveError(seq: number, snapshot: StageMap) {
+    if (seq === moveSeqRef.current && !snapshotRef.current) {
+      setDealsByStage(snapshot);
+      return;
+    }
+    if (snapshotRef.current) return;
+    try {
+      const refreshed = await crmApi.listDeals();
+      if (!snapshotRef.current) {
+        setDealsByStage(groupDealsByStage(refreshed));
+      }
+    } catch {
+      // Keep existing error banner visible
+    }
+  }
+
+  function enqueueDealMove(
+    activeId: number,
+    targetStage: DealStage,
+    targetIndex: number,
+    snapshot: StageMap,
+  ) {
+    const seq = ++moveSeqRef.current;
+    pendingMovesRef.current += 1;
+
+    moveQueueRef.current = moveQueueRef.current.then(async () => {
+      try {
+        await crmApi.moveDeal(activeId, targetStage, targetIndex);
+        if (seq === moveSeqRef.current && !snapshotRef.current) {
+          const refreshed = await crmApi.listDeals();
+          if (seq === moveSeqRef.current && !snapshotRef.current) {
+            setDealsByStage(groupDealsByStage(refreshed));
+          }
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not move deal. Changes were reverted.",
+        );
+        await recoverAfterMoveError(seq, snapshot);
+      } finally {
+        pendingMovesRef.current = Math.max(0, pendingMovesRef.current - 1);
+      }
+    });
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     setActiveDeal(null);
 
@@ -242,104 +429,38 @@ export function PipelinePage() {
       return;
     }
 
-    let finalMap = latestMapRef.current;
-    const activeLoc = findDealLocation(finalMap, activeId);
+    const currentMap = latestMapRef.current;
+    const activeLoc = findDealLocation(currentMap, activeId);
     if (!activeLoc) {
       setDealsByStage(snapshot);
       return;
     }
 
-    const overDealId = parseDealId(over.id);
-    const colStage = parseStageFromColId(over.id);
-    let targetStage = activeLoc.stage;
-    let targetIndex = activeLoc.index;
-
-    if (overDealId !== null) {
-      const overLoc = findDealLocation(finalMap, overDealId);
-      if (overLoc && overLoc.stage === activeLoc.stage && overLoc.index !== activeLoc.index) {
-        const reordered = arrayMove(
-          finalMap[activeLoc.stage],
-          activeLoc.index,
-          overLoc.index
-        ).map((d, idx) => ({ ...d, position: idx }));
-        finalMap = { ...finalMap, [activeLoc.stage]: reordered };
-        setDealsByStage(finalMap);
-        targetStage = activeLoc.stage;
-        targetIndex = overLoc.index;
-      }
-    } else if (colStage) {
-      if (colStage !== activeLoc.stage) {
-        const baseDeal = originalDeal ?? finalMap[activeLoc.stage][activeLoc.index];
-        const moved = applyOptimisticStageFields(baseDeal, colStage);
-        const nextSrc = finalMap[activeLoc.stage]
-          .filter((d) => d.id !== activeId)
-          .map((d, idx) => ({ ...d, position: idx }));
-        const nextDest = [...finalMap[colStage], moved].map((d, idx) => ({
-          ...d,
-          position: idx,
-        }));
-        finalMap = { ...finalMap, [activeLoc.stage]: nextSrc, [colStage]: nextDest };
-        setDealsByStage(finalMap);
-        targetStage = colStage;
-        targetIndex = nextDest.length - 1;
-      } else if (finalMap[colStage].length > 1) {
-        const translated = active.rect.current.translated;
-        const dropAtTop =
-          translated !== null && translated.top < over.rect.top + 85;
-        const edgeIndex = dropAtTop ? 0 : finalMap[colStage].length - 1;
-        if (activeLoc.index !== edgeIndex) {
-          const reordered = arrayMove(
-            finalMap[colStage],
-            activeLoc.index,
-            edgeIndex
-          ).map((d, idx) => ({ ...d, position: idx }));
-          finalMap = { ...finalMap, [colStage]: reordered };
-          setDealsByStage(finalMap);
-          targetStage = colStage;
-          targetIndex = edgeIndex;
-        }
-      }
+    const outcome = resolveDragDrop(
+      currentMap,
+      activeId,
+      activeLoc,
+      event,
+      originalDeal,
+    );
+    if (outcome.changed) {
+      setDealsByStage(outcome.nextMap);
     }
 
-    if (targetStage === origin.stage && targetIndex === origin.index) {
+    if (
+      outcome.targetStage === origin.stage &&
+      outcome.targetIndex === origin.index
+    ) {
       setDealsByStage(snapshot);
       return;
     }
 
-    const seq = ++moveSeqRef.current;
-    pendingMovesRef.current += 1;
-
-    moveQueueRef.current = moveQueueRef.current.then(async () => {
-      try {
-        await crmApi.moveDeal(activeId, targetStage, targetIndex);
-        if (seq === moveSeqRef.current && !snapshotRef.current) {
-          const refreshed = await crmApi.listDeals();
-          if (seq === moveSeqRef.current && !snapshotRef.current) {
-            setDealsByStage(groupDealsByStage(refreshed));
-          }
-        }
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not move deal. Changes were reverted."
-        );
-        if (seq === moveSeqRef.current && !snapshotRef.current) {
-          setDealsByStage(snapshot);
-        } else if (!snapshotRef.current) {
-          try {
-            const refreshed = await crmApi.listDeals();
-            if (!snapshotRef.current) {
-              setDealsByStage(groupDealsByStage(refreshed));
-            }
-          } catch {
-            // Keep existing error banner visible
-          }
-        }
-      } finally {
-        pendingMovesRef.current = Math.max(0, pendingMovesRef.current - 1);
-      }
-    });
+    enqueueDealMove(
+      activeId,
+      outcome.targetStage,
+      outcome.targetIndex,
+      snapshot,
+    );
   }
 
   return (

@@ -16,7 +16,7 @@ describe("AppShell keyboard ergonomics and API error banner", () => {
         <AppShell title="Dashboard">
           <div>Body</div>
         </AppShell>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const searchInput = screen.getByLabelText("Global search");
@@ -42,11 +42,11 @@ describe("AppShell keyboard ergonomics and API error banner", () => {
         >
           <div>Body</div>
         </AppShell>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Could not reach the Accountable backend."
+      "Could not reach the Accountable backend.",
     );
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledOnce();
@@ -57,7 +57,7 @@ describe("AppShell keyboard ergonomics and API error banner", () => {
     render(
       <Modal open={true} title="Test Dialog" onClose={onClose}>
         <div>Content</div>
-      </Modal>
+      </Modal>,
     );
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledOnce();
@@ -65,7 +65,7 @@ describe("AppShell keyboard ergonomics and API error banner", () => {
 
   it("shows an error alert instead of empty results when global search fails", async () => {
     vi.spyOn(crmApi, "search").mockRejectedValue(
-      new Error("Could not reach the Accountable backend.")
+      new Error("Could not reach the Accountable backend."),
     );
     const user = userEvent.setup();
     render(
@@ -73,13 +73,13 @@ describe("AppShell keyboard ergonomics and API error banner", () => {
         <AppShell title="Dashboard">
           <div>Body</div>
         </AppShell>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     await user.type(screen.getByLabelText("Global search"), "northstar");
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Could not reach the Accountable backend."
+        "Could not reach the Accountable backend.",
       );
     });
     expect(screen.queryByText("No matching records")).not.toBeInTheDocument();

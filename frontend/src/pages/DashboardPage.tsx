@@ -24,13 +24,31 @@ export function DashboardPage() {
       const dash = await crmApi.getDashboard();
       setData(dash);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load dashboard.");
+      setError(
+        err instanceof Error ? err.message : "Could not load dashboard.",
+      );
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    crmApi
+      .getDashboard()
+      .then((dash) => {
+        if (cancelled) return;
+        setData(dash);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load dashboard.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function openAddDeal() {
     try {
@@ -42,7 +60,9 @@ export function DashboardPage() {
       setContacts(contactList);
       setAddDealOpen(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open deal form.");
+      setError(
+        err instanceof Error ? err.message : "Could not open deal form.",
+      );
     }
   }
 
@@ -53,7 +73,9 @@ export function DashboardPage() {
       await crmApi.updateActivity(activityId, { is_done: true });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update follow-up.");
+      setError(
+        err instanceof Error ? err.message : "Could not update follow-up.",
+      );
     } finally {
       setBusyFollowUp(null);
     }
@@ -76,7 +98,11 @@ export function DashboardPage() {
           <Link to="/pipeline" className="btn btn-secondary">
             Open pipeline
           </Link>
-          <button type="button" className="btn btn-primary" onClick={openAddDeal}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={openAddDeal}
+          >
             Add deal
           </button>
         </>

@@ -50,7 +50,13 @@ interface CustomBarProps {
   value?: number;
 }
 
-function DealBarShape({ x = 0, y = 0, width = 0, height = 0, value = 0 }: CustomBarProps) {
+function DealBarShape({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  value = 0,
+}: CustomBarProps) {
   if (width <= 0) return null;
   if (!value || value <= 0 || height <= 0) {
     return (
@@ -145,7 +151,10 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                 }}
               />
               <Tooltip
-                formatter={(value: number) => [formatCurrency(value), "Revenue won"]}
+                formatter={(value: number) => [
+                  formatCurrency(value),
+                  "Revenue won",
+                ]}
                 labelFormatter={(_label, payload) =>
                   payload?.[0]?.payload?.label ?? ""
                 }
@@ -199,7 +208,12 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                     </g>
                   );
                 }}
-                activeDot={{ r: 5.5, fill: "#06D6A0", stroke: "#048A67", strokeWidth: 2.5 }}
+                activeDot={{
+                  r: 5.5,
+                  fill: "#06D6A0",
+                  stroke: "#048A67",
+                  strokeWidth: 2.5,
+                }}
               />
             </LineChart>
           </ResponsiveContainer>

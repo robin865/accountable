@@ -1,23 +1,23 @@
 :root {
-  --color-page: #F0F4F5;
-  --color-surface: #FFFFFF;
-  --color-surface-soft: #F5F8F9;
-  --color-tray: #E6EEF0;
-  --color-ink: #073B4C;
-  --color-ink-muted: #4A6B76;
-  --color-ink-subtle: #6E8B94;
-  --color-sea-mist: #CDD8DB;
+  --color-page: #f0f4f5;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f5f8f9;
+  --color-tray: #e6eef0;
+  --color-ink: #073b4c;
+  --color-ink-muted: #4a6b76;
+  --color-ink-subtle: #6e8b94;
+  --color-sea-mist: #cdd8db;
 
-  --color-primary: #06D6A0;
-  --color-primary-text: #048A67;
-  --color-secondary: #FFC145;
-  --color-secondary-text: #9A6B00;
-  --color-secondary-tint: #FFF3D1;
-  --color-tertiary: #F78C6B;
-  --color-tertiary-text: #B84A27;
-  --color-info: #118AB2;
-  --color-alert: #EF476F;
-  --color-alert-tint: #FDF0F3;
+  --color-primary: #06d6a0;
+  --color-primary-text: #048a67;
+  --color-secondary: #ffc145;
+  --color-secondary-text: #9a6b00;
+  --color-secondary-tint: #fff3d1;
+  --color-tertiary: #f78c6b;
+  --color-tertiary-text: #b84a27;
+  --color-info: #118ab2;
+  --color-alert: #ef476f;
+  --color-alert-tint: #fdf0f3;
 
   --radius-xl: 16px;
   --radius-lg: 14px;

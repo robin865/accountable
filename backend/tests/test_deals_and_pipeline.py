@@ -7,14 +7,20 @@ def test_deal_validation_stage_defaults_and_overdue(empty_client):
     org1 = empty_client.post("/api/organizations", json={"name": "Org A"}).json()
     org2 = empty_client.post("/api/organizations", json={"name": "Org B"}).json()
     c_org2 = empty_client.post(
-        "/api/contacts", json={"name": "Wrong Org Contact", "organization_id": org2["id"]}
+        "/api/contacts",
+        json={"name": "Wrong Org Contact", "organization_id": org2["id"]},
     ).json()
 
     # Negative value rejected
     assert (
         empty_client.post(
             "/api/deals",
-            json={"name": "Bad", "organization_id": org1["id"], "stage": "New", "value": -10},
+            json={
+                "name": "Bad",
+                "organization_id": org1["id"],
+                "stage": "New",
+                "value": -10,
+            },
         ).status_code
         == 422
     )
@@ -93,7 +99,12 @@ def test_deal_validation_stage_defaults_and_overdue(empty_client):
 
     d_nodate = empty_client.post(
         "/api/deals",
-        json={"name": "No Date", "organization_id": org1["id"], "stage": "New", "value": 5000},
+        json={
+            "name": "No Date",
+            "organization_id": org1["id"],
+            "stage": "New",
+            "value": 5000,
+        },
     ).json()
     assert d_nodate["is_overdue"] is False
 
@@ -121,15 +132,30 @@ def test_pipeline_move_reordering_stage_changes_and_reopen(empty_client):
     org = empty_client.post("/api/organizations", json={"name": "Pipe Org"}).json()
     d1 = empty_client.post(
         "/api/deals",
-        json={"name": "Deal 1", "organization_id": org["id"], "stage": "New", "value": 10000},
+        json={
+            "name": "Deal 1",
+            "organization_id": org["id"],
+            "stage": "New",
+            "value": 10000,
+        },
     ).json()
     d2 = empty_client.post(
         "/api/deals",
-        json={"name": "Deal 2", "organization_id": org["id"], "stage": "New", "value": 20000},
+        json={
+            "name": "Deal 2",
+            "organization_id": org["id"],
+            "stage": "New",
+            "value": 20000,
+        },
     ).json()
     d3 = empty_client.post(
         "/api/deals",
-        json={"name": "Deal 3", "organization_id": org["id"], "stage": "New", "value": 30000},
+        json={
+            "name": "Deal 3",
+            "organization_id": org["id"],
+            "stage": "New",
+            "value": 30000,
+        },
     ).json()
     assert [d1["position"], d2["position"], d3["position"]] == [0, 1, 2]
 
@@ -138,7 +164,9 @@ def test_pipeline_move_reordering_stage_changes_and_reopen(empty_client):
         f"/api/deals/{d3['id']}/move", json={"stage": "New", "position": 0}
     )
     assert res_reorder.status_code == 200
-    deals_new = [d for d in empty_client.get("/api/deals").json() if d["stage"] == "New"]
+    deals_new = [
+        d for d in empty_client.get("/api/deals").json() if d["stage"] == "New"
+    ]
     assert [d["id"] for d in deals_new] == [d3["id"], d1["id"], d2["id"]]
     assert [d["position"] for d in deals_new] == [0, 1, 2]
     assert empty_client.get(f"/api/deals/{d3['id']}").json()["timeline"] == []
@@ -184,7 +212,12 @@ def test_deal_delete_preserves_dual_activities_and_compacts_positions(empty_clie
     ).json()
     d2 = empty_client.post(
         "/api/deals",
-        json={"name": "Second", "organization_id": org["id"], "stage": "New", "value": 8000},
+        json={
+            "name": "Second",
+            "organization_id": org["id"],
+            "stage": "New",
+            "value": 8000,
+        },
     ).json()
 
     empty_client.post(

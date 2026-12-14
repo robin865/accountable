@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
-import type { Activity, Contact, Deal, UserActivityType } from "../../types/crm";
+import { useState } from "react";
+import type {
+  Activity,
+  Contact,
+  Deal,
+  UserActivityType,
+} from "../../types/crm";
 import {
   fromDatetimeLocalValue,
   toDatetimeLocalValue,
@@ -25,8 +30,9 @@ interface ActivityFormModalProps {
   }) => Promise<void>;
 }
 
-export function ActivityFormModal({
-  open,
+type ActivityFormContentProps = Omit<ActivityFormModalProps, "open">;
+
+function ActivityFormContent({
   initial,
   defaultContactId = null,
   defaultDealId = null,
@@ -34,40 +40,36 @@ export function ActivityFormModal({
   deals,
   onClose,
   onSave,
-}: ActivityFormModalProps) {
-  const [type, setType] = useState<UserActivityType>("note");
-  const [description, setDescription] = useState("");
-  const [contactId, setContactId] = useState<string>("");
-  const [dealId, setDealId] = useState<string>("");
-  const [occurredAt, setOccurredAt] = useState("");
+}: ActivityFormContentProps) {
+  const editableInitial = initial && !initial.is_system ? initial : null;
+  const [type, setType] = useState<UserActivityType>(() =>
+    editableInitial ? (editableInitial.type as UserActivityType) : "note",
+  );
+  const [description, setDescription] = useState(
+    () => editableInitial?.description ?? "",
+  );
+  const [contactId, setContactId] = useState<string>(() => {
+    const preContact = editableInitial
+      ? editableInitial.contact_id
+      : defaultContactId;
+    return preContact ? String(preContact) : "";
+  });
+  const [dealId, setDealId] = useState<string>(() => {
+    const preDeal = editableInitial ? editableInitial.deal_id : defaultDealId;
+    return preDeal ? String(preDeal) : "";
+  });
+  const [occurredAt, setOccurredAt] = useState(() =>
+    editableInitial
+      ? toDatetimeLocalValue(editableInitial.occurred_at)
+      : toDatetimeLocalValue(),
+  );
   const [occurredAtDirty, setOccurredAtDirty] = useState(false);
-  const [followUpDate, setFollowUpDate] = useState("");
-  const [isDone, setIsDone] = useState(false);
+  const [followUpDate, setFollowUpDate] = useState(
+    () => editableInitial?.follow_up_date ?? "",
+  );
+  const [isDone, setIsDone] = useState(() => editableInitial?.is_done ?? false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    if (initial && !initial.is_system) {
-      setType(initial.type as UserActivityType);
-      setDescription(initial.description);
-      setContactId(initial.contact_id ? String(initial.contact_id) : "");
-      setDealId(initial.deal_id ? String(initial.deal_id) : "");
-      setOccurredAt(toDatetimeLocalValue(initial.occurred_at));
-      setFollowUpDate(initial.follow_up_date ?? "");
-      setIsDone(initial.is_done);
-    } else {
-      setType("note");
-      setDescription("");
-      setContactId(defaultContactId ? String(defaultContactId) : "");
-      setDealId(defaultDealId ? String(defaultDealId) : "");
-      setOccurredAt(toDatetimeLocalValue());
-      setFollowUpDate("");
-      setIsDone(false);
-    }
-    setOccurredAtDirty(false);
-    setError(null);
-  }, [open, initial, defaultContactId, defaultDealId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -113,125 +115,152 @@ export function ActivityFormModal({
   }
 
   return (
+    <form onSubmit={handleSubmit} noValidate>
+      <div className="form-grid">
+        <div className="form-row-2">
+          <div className="field">
+            <label htmlFor="act-type">Type</label>
+            <select
+              id="act-type"
+              value={type}
+              onChange={(e) => setType(e.target.value as UserActivityType)}
+            >
+              <option value="note">Note</option>
+              <option value="call">Call</option>
+              <option value="email">Email</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="act-occurred-at">Occurred at</label>
+            <input
+              id="act-occurred-at"
+              type="datetime-local"
+              value={occurredAt}
+              onChange={(e) => {
+                setOccurredAt(e.target.value);
+                setOccurredAtDirty(true);
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="act-desc">Description</label>
+          <textarea
+            id="act-desc"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="What happened or what needs doing next"
+          />
+        </div>
+
+        <div className="form-row-2">
+          <div className="field">
+            <label htmlFor="act-contact">Contact</label>
+            <select
+              id="act-contact"
+              value={contactId}
+              onChange={(e) => setContactId(e.target.value)}
+            >
+              <option value="">None</option>
+              {contacts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="act-deal">Deal</label>
+            <select
+              id="act-deal"
+              value={dealId}
+              onChange={(e) => setDealId(e.target.value)}
+            >
+              <option value="">None</option>
+              {deals.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="act-followup">Follow-up date</label>
+          <input
+            id="act-followup"
+            type="date"
+            value={followUpDate}
+            onChange={(e) => setFollowUpDate(e.target.value)}
+          />
+        </div>
+
+        {followUpDate && (
+          <label
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              fontSize: 13.5,
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={isDone}
+              onChange={(e) => setIsDone(e.target.checked)}
+            />
+            Follow-up completed
+          </label>
+        )}
+
+        {error && <div className="field-error">{error}</div>}
+      </div>
+
+      <div className="modal-footer">
+        <button type="button" className="btn btn-soft" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>
+          {saving ? "Saving..." : initial ? "Save changes" : "Log activity"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function ActivityFormModal({
+  open,
+  initial,
+  defaultContactId = null,
+  defaultDealId = null,
+  contacts,
+  deals,
+  onClose,
+  onSave,
+}: ActivityFormModalProps) {
+  const formKey = `${initial?.id ?? "new"}-${initial?.updated_at ?? ""}-${defaultContactId ?? ""}-${defaultDealId ?? ""}`;
+
+  return (
     <Modal
       open={open}
       title={initial ? "Edit activity" : "Log activity"}
       onClose={onClose}
     >
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="form-grid">
-          <div className="form-row-2">
-            <div className="field">
-              <label htmlFor="act-type">Type</label>
-              <select
-                id="act-type"
-                value={type}
-                onChange={(e) => setType(e.target.value as UserActivityType)}
-              >
-                <option value="note">Note</option>
-                <option value="call">Call</option>
-                <option value="email">Email</option>
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="act-occurred-at">Occurred at</label>
-              <input
-                id="act-occurred-at"
-                type="datetime-local"
-                value={occurredAt}
-                onChange={(e) => {
-                  setOccurredAt(e.target.value);
-                  setOccurredAtDirty(true);
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="act-desc">Description</label>
-            <textarea
-              id="act-desc"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="What happened or what needs doing next"
-              autoFocus
-            />
-          </div>
-
-          <div className="form-row-2">
-            <div className="field">
-              <label htmlFor="act-contact">Contact</label>
-              <select
-                id="act-contact"
-                value={contactId}
-                onChange={(e) => setContactId(e.target.value)}
-              >
-                <option value="">None</option>
-                {contacts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="act-deal">Deal</label>
-              <select
-                id="act-deal"
-                value={dealId}
-                onChange={(e) => setDealId(e.target.value)}
-              >
-                <option value="">None</option>
-                {deals.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="act-followup">Follow-up date</label>
-            <input
-              id="act-followup"
-              type="date"
-              value={followUpDate}
-              onChange={(e) => setFollowUpDate(e.target.value)}
-            />
-          </div>
-
-          {followUpDate && (
-            <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                fontSize: 13.5,
-                cursor: "pointer",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={isDone}
-                onChange={(e) => setIsDone(e.target.checked)}
-              />
-              Follow-up completed
-            </label>
-          )}
-
-          {error && <div className="field-error">{error}</div>}
-        </div>
-
-        <div className="modal-footer">
-          <button type="button" className="btn btn-soft" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? "Saving..." : initial ? "Save changes" : "Log activity"}
-          </button>
-        </div>
-      </form>
+      {open && (
+        <ActivityFormContent
+          key={formKey}
+          initial={initial}
+          defaultContactId={defaultContactId}
+          defaultDealId={defaultDealId}
+          contacts={contacts}
+          deals={deals}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      )}
     </Modal>
   );
 }

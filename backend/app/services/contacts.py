@@ -1,6 +1,17 @@
 from __future__ import annotations
 
-from sqlalchemy import Connection, and_, asc, delete, desc, func, insert, or_, select, update
+from sqlalchemy import (
+    Connection,
+    and_,
+    asc,
+    delete,
+    desc,
+    func,
+    insert,
+    or_,
+    select,
+    update,
+)
 
 from backend.app.services.activities import enrich_activities
 from backend.app.services.common import (
@@ -8,11 +19,18 @@ from backend.app.services.common import (
     NotFoundError,
     calc_expected_revenue,
     clean_optional,
+    inserted_id,
     is_deal_overdue,
     local_today_iso,
     utc_now_iso,
 )
-from backend.app.tables import CONTACT_STATUSES, activities, contacts, deals, organizations
+from backend.app.tables import (
+    CONTACT_STATUSES,
+    activities,
+    contacts,
+    deals,
+    organizations,
+)
 
 
 def _ensure_org_exists(conn: Connection, organization_id: int | None) -> None:
@@ -119,7 +137,9 @@ def get_contact(conn: Connection, contact_id: int) -> dict:
             **dict(d),
             "organization_name": org_names.get(d["organization_id"], ""),
             "contact_name": contact["name"],
-            "expected_revenue": calc_expected_revenue(int(d["value"]), int(d["probability"])),
+            "expected_revenue": calc_expected_revenue(
+                int(d["value"]), int(d["probability"])
+            ),
             "is_overdue": is_deal_overdue(d["stage"], d["close_date"], today),
         }
         for d in linked_deals_rows
@@ -182,9 +202,13 @@ def create_contact(conn: Connection, data: dict) -> dict:
         "updated_at": now,
     }
     res = conn.execute(insert(contacts).values(**values))
-    new_id = int(res.inserted_primary_key[0])
+    new_id = inserted_id(res)
     detail = get_contact(conn, new_id)
-    return {k: v for k, v in detail.items() if k not in ("organization", "deals", "timeline")}
+    return {
+        k: v
+        for k, v in detail.items()
+        if k not in ("organization", "deals", "timeline")
+    }
 
 
 def update_contact(conn: Connection, contact_id: int, data: dict) -> dict:
@@ -246,11 +270,17 @@ def update_contact(conn: Connection, contact_id: int, data: dict) -> dict:
             )
 
     detail = get_contact(conn, contact_id)
-    return {k: v for k, v in detail.items() if k not in ("organization", "deals", "timeline")}
+    return {
+        k: v
+        for k, v in detail.items()
+        if k not in ("organization", "deals", "timeline")
+    }
 
 
 def get_contact_delete_impact(conn: Connection, contact_id: int) -> dict:
-    exists = conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first()
+    exists = conn.execute(
+        select(contacts.c.id).where(contacts.c.id == contact_id)
+    ).first()
     if not exists:
         raise NotFoundError("Contact not found")
 
@@ -287,7 +317,9 @@ def get_contact_delete_impact(conn: Connection, contact_id: int) -> dict:
 
 
 def delete_contact(conn: Connection, contact_id: int) -> None:
-    exists = conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first()
+    exists = conn.execute(
+        select(contacts.c.id).where(contacts.c.id == contact_id)
+    ).first()
     if not exists:
         raise NotFoundError("Contact not found")
 

@@ -34,13 +34,7 @@ export function GlobalSearch() {
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (!trimmed) {
-      setResults(null);
-      setSearchError(null);
-      setOpen(false);
-      setActiveIndex(-1);
-      return;
-    }
+    if (!trimmed) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
@@ -54,7 +48,7 @@ export function GlobalSearch() {
         if (cancelled) return;
         setResults(null);
         setSearchError(
-          err instanceof Error ? err.message : "Could not complete search."
+          err instanceof Error ? err.message : "Could not complete search.",
         );
         setOpen(true);
       }
@@ -67,7 +61,10 @@ export function GlobalSearch() {
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
       }
     }
@@ -102,9 +99,22 @@ export function GlobalSearch() {
     ];
   }, [results]);
 
+  function handleQueryChange(nextQuery: string) {
+    setQuery(nextQuery);
+    if (!nextQuery.trim()) {
+      setResults(null);
+      setSearchError(null);
+      setOpen(false);
+      setActiveIndex(-1);
+    }
+  }
+
   function selectHit(hit: FlatHit) {
     setOpen(false);
     setQuery("");
+    setResults(null);
+    setSearchError(null);
+    setActiveIndex(-1);
     navigate(hit.path);
   }
 
@@ -142,7 +152,7 @@ export function GlobalSearch() {
         aria-label="Global search"
         placeholder="Search orgs, contacts, deals"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => handleQueryChange(e.target.value)}
         onFocus={() => {
           if (query.trim() && results) setOpen(true);
         }}
@@ -153,7 +163,11 @@ export function GlobalSearch() {
       </span>
 
       {open && (
-        <div className="search-dropdown" role="listbox" aria-label="Search results">
+        <div
+          className="search-dropdown"
+          role="listbox"
+          aria-label="Search results"
+        >
           {searchError ? (
             <div className="search-empty field-error" role="alert">
               {searchError}

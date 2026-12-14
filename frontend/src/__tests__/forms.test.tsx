@@ -77,23 +77,27 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         existingOrganizations={sampleOrgs}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
 
     await user.click(screen.getByRole("button", { name: "Add organization" }));
-    expect(screen.getByText("Organization name is required.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Organization name is required."),
+    ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
 
     await user.type(screen.getByLabelText("Name"), "  northstar logistics ");
     expect(
-      screen.getByText(/An organization named "Northstar Logistics" already exists/i)
+      screen.getByText(
+        /An organization named "Northstar Logistics" already exists/i,
+      ),
     ).toBeInTheDocument();
 
     // Unsafe website URL blocked inline
     await user.type(screen.getByLabelText("Website"), "javascript:alert(1)");
     await user.click(screen.getByRole("button", { name: "Add organization" }));
     expect(
-      screen.getByText("Website must be a valid http:// or https:// URL.")
+      screen.getByText("Website must be a valid http:// or https:// URL."),
     ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
 
@@ -101,7 +105,7 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
     await user.clear(screen.getByLabelText("Website"));
     await user.click(screen.getByRole("button", { name: "Add organization" }));
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "northstar logistics", website: null })
+      expect.objectContaining({ name: "northstar logistics", website: null }),
     );
   });
 
@@ -115,13 +119,16 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         existingContacts={sampleContacts}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
 
     await user.type(screen.getByLabelText("Name"), "Elena Clone");
-    await user.type(screen.getByLabelText("Email"), " ELENA@NORTHSTAR.EXAMPLE ");
+    await user.type(
+      screen.getByLabelText("Email"),
+      " ELENA@NORTHSTAR.EXAMPLE ",
+    );
     expect(
-      screen.getByText(/A contact with email "elena@northstar.example"/i)
+      screen.getByText(/A contact with email "elena@northstar.example"/i),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Add contact" }));
@@ -129,7 +136,7 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
       expect.objectContaining({
         name: "Elena Clone",
         email: "ELENA@NORTHSTAR.EXAMPLE",
-      })
+      }),
     );
   });
 
@@ -143,13 +150,15 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         contacts={sampleContacts}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
 
     await user.type(screen.getByLabelText("Name"), "Grid License");
     await user.selectOptions(screen.getByLabelText("Organization"), "1");
 
-    const contactSelect = screen.getByLabelText("Main contact") as HTMLSelectElement;
+    const contactSelect = screen.getByLabelText(
+      "Main contact",
+    ) as HTMLSelectElement;
     expect(contactSelect.options).toHaveLength(2); // "No main contact" + Elena
     await user.selectOptions(contactSelect, "10");
     expect(contactSelect.value).toBe("10");
@@ -157,11 +166,15 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
     // Changing organization clears main contact and switches available contacts
     await user.selectOptions(screen.getByLabelText("Organization"), "2");
     expect(contactSelect.value).toBe("");
-    expect(screen.getByRole("option", { name: "Dr. Hannah Brooks" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Dr. Hannah Brooks" }),
+    ).toBeInTheDocument();
 
     // Changing stage auto-populates default probability
     await user.selectOptions(screen.getByLabelText("Stage"), "Negotiation");
-    expect((screen.getByLabelText("Probability (%)") as HTMLInputElement).value).toBe("75");
+    expect(
+      (screen.getByLabelText("Probability (%)") as HTMLInputElement).value,
+    ).toBe("75");
 
     await user.type(screen.getByLabelText("Value (USD)"), "40000");
     await user.click(screen.getByRole("button", { name: "Add deal" }));
@@ -173,7 +186,7 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         stage: "Negotiation",
         value: 40000,
         probability: 75,
-      })
+      }),
     );
   });
 
@@ -207,26 +220,31 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         deals={sampleDeals}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
 
     await user.click(screen.getByRole("button", { name: "Log activity" }));
     expect(screen.getByText("Description is required.")).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Description"), "  Follow up on MSA  ");
+    await user.type(
+      screen.getByLabelText("Description"),
+      "  Follow up on MSA  ",
+    );
     await user.click(screen.getByRole("button", { name: "Log activity" }));
     expect(
-      screen.getByText("Link the activity to a contact, a deal, or both.")
+      screen.getByText("Link the activity to a contact, a deal, or both."),
     ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
 
     await user.selectOptions(screen.getByLabelText("Deal"), "100");
-    expect(screen.queryByLabelText("Follow-up completed")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Follow-up completed"),
+    ).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Follow-up date"), "2027-01-15");
     expect(screen.getByLabelText("Follow-up completed")).toBeInTheDocument();
 
     expect(
-      (screen.getByLabelText("Occurred at") as HTMLInputElement).value
+      (screen.getByLabelText("Occurred at") as HTMLInputElement).value,
     ).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
     await user.click(screen.getByRole("button", { name: "Log activity" }));
     expect(onSave).toHaveBeenCalledWith({
@@ -266,12 +284,14 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         deals={sampleDeals}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
 
     const editDialogs = screen.getAllByRole("dialog");
     const editDialog = editDialogs[editDialogs.length - 1];
-    const editSaveBtn = editDialog.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const editSaveBtn = editDialog.querySelector(
+      'button[type="submit"]',
+    ) as HTMLButtonElement;
     // Untouched Occurred at on edit preserves existing seconds by omitting occurred_at
     await user.click(editSaveBtn);
     expect(onSave).toHaveBeenCalledWith({
@@ -311,16 +331,20 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
         deals={sampleDeals}
         onClose={vi.fn()}
         onSave={onSave}
-      />
+      />,
     );
-    const occurredInput = editDialog.querySelector("#act-occurred-at") as HTMLInputElement;
+    const occurredInput = editDialog.querySelector(
+      "#act-occurred-at",
+    ) as HTMLInputElement;
     await user.clear(occurredInput);
     await user.type(occurredInput, "2026-12-10T11:30");
     await user.click(editSaveBtn);
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        occurred_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
-      })
+        occurred_at: expect.stringMatching(
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/,
+        ),
+      }),
     );
   });
 
@@ -378,18 +402,24 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
           onDelete={onDelete}
           onToggleDone={onToggleDone}
         />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(
-      screen.getByRole("link", { name: "Northstar Logistics" })
+      screen.getByRole("link", { name: "Northstar Logistics" }),
     ).toHaveAttribute("href", "/organizations/1");
 
     // Only the 1 user activity should expose Edit, Delete, and Mark-done buttons
-    expect(screen.getAllByRole("button", { name: "Edit activity" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Delete activity" })).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: "Edit activity" }),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: "Delete activity" }),
+    ).toHaveLength(1);
 
-    await user.click(screen.getByRole("button", { name: "Mark follow-up done" }));
+    await user.click(
+      screen.getByRole("button", { name: "Mark follow-up done" }),
+    );
     expect(onToggleDone).toHaveBeenCalledWith(items[0]);
     await user.click(screen.getByRole("button", { name: "Edit activity" }));
     expect(onEdit).toHaveBeenCalledWith(items[0]);
@@ -405,7 +435,7 @@ describe("Form modals validation, duplicate warnings, and deal rules", () => {
           onDelete={onDelete}
           onToggleDone={onToggleDone}
         />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     expect(screen.getByText("No activity recorded yet")).toBeInTheDocument();
   });

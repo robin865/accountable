@@ -1,5 +1,6 @@
 export type ContactStatus = "lead" | "qualified" | "customer";
-export type DealStage = "New" | "Qualified" | "Proposal" | "Negotiation" | "Won" | "Lost";
+export type DealStage =
+  "New" | "Qualified" | "Proposal" | "Negotiation" | "Won" | "Lost";
 export type UserActivityType = "note" | "call" | "email";
 export type AllActivityType = UserActivityType | "stage_change";
 

@@ -1,11 +1,22 @@
 from __future__ import annotations
 
-from sqlalchemy import Connection, and_, delete, desc, insert, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Connection,
+    and_,
+    delete,
+    desc,
+    insert,
+    or_,
+    select,
+    update,
+)
 
 from backend.app.services.common import (
     BusinessRuleError,
     NotFoundError,
     clean_optional,
+    inserted_id,
     local_today_iso,
     utc_now_iso,
 )
@@ -68,9 +79,7 @@ def enrich_activities(
     for r in rows:
         fu = r["follow_up_date"]
         done = bool(r["is_done"])
-        org_id = (
-            deal_org_ids.get(r["deal_id"]) if r["deal_id"] is not None else None
-        )
+        org_id = deal_org_ids.get(r["deal_id"]) if r["deal_id"] is not None else None
         if org_id is None and r["contact_id"] is not None:
             org_id = contact_org_ids.get(r["contact_id"])
         enriched.append(
@@ -78,7 +87,9 @@ def enrich_activities(
                 **r,
                 "is_system": bool(r["is_system"]),
                 "is_done": done,
-                "contact_name": contact_names.get(r["contact_id"]) if r["contact_id"] else None,
+                "contact_name": contact_names.get(r["contact_id"])
+                if r["contact_id"]
+                else None,
                 "deal_name": deal_names.get(r["deal_id"]) if r["deal_id"] else None,
                 "organization_id": org_id,
                 "organization_name": org_names.get(org_id) if org_id else None,
@@ -87,6 +98,63 @@ def enrich_activities(
             }
         )
     return enriched
+
+
+def _organization_activity_clause(
+    conn: Connection, organization_id: int
+) -> ColumnElement[bool] | None:
+    org_contact_ids = [
+        r[0]
+        for r in conn.execute(
+            select(contacts.c.id).where(contacts.c.organization_id == organization_id)
+        )
+    ]
+    org_deal_ids = [
+        r[0]
+        for r in conn.execute(
+            select(deals.c.id).where(deals.c.organization_id == organization_id)
+        )
+    ]
+    org_clauses: list[ColumnElement[bool]] = []
+    if org_contact_ids:
+        org_clauses.append(activities.c.contact_id.in_(org_contact_ids))
+    if org_deal_ids:
+        org_clauses.append(activities.c.deal_id.in_(org_deal_ids))
+    if not org_clauses:
+        return None
+    return or_(*org_clauses)
+
+
+def _follow_up_clause(follow_up: str, today: str) -> ColumnElement[bool] | None:
+    if follow_up == "all":
+        return None
+    if follow_up == "open":
+        return and_(
+            activities.c.follow_up_date.is_not(None),
+            activities.c.is_done.is_(False),
+        )
+    if follow_up == "overdue":
+        return and_(
+            activities.c.follow_up_date.is_not(None),
+            activities.c.is_done.is_(False),
+            activities.c.follow_up_date < today,
+        )
+    if follow_up == "done":
+        return and_(
+            activities.c.follow_up_date.is_not(None),
+            activities.c.is_done.is_(True),
+        )
+    raise BusinessRuleError("Invalid follow_up filter")
+
+
+def _matches_activity_query(item: dict, query: str) -> bool:
+    fields = (
+        item["description"],
+        item["contact_name"],
+        item["deal_name"],
+        item["organization_name"],
+    )
+    return any(field and query in field.lower() for field in fields)
 
 
 def list_activities(
@@ -100,7 +168,7 @@ def list_activities(
     q: str | None = None,
 ) -> list[dict]:
     today = local_today_iso()
-    clauses = []
+    clauses: list[ColumnElement[bool]] = []
 
     if activity_type:
         if activity_type not in ALL_ACTIVITY_TYPES:
@@ -114,52 +182,15 @@ def list_activities(
         clauses.append(activities.c.deal_id == deal_id)
 
     if organization_id is not None:
-        org_contact_ids = [
-            r[0]
-            for r in conn.execute(
-                select(contacts.c.id).where(contacts.c.organization_id == organization_id)
-            )
-        ]
-        org_deal_ids = [
-            r[0]
-            for r in conn.execute(
-                select(deals.c.id).where(deals.c.organization_id == organization_id)
-            )
-        ]
-        org_clauses = []
-        if org_contact_ids:
-            org_clauses.append(activities.c.contact_id.in_(org_contact_ids))
-        if org_deal_ids:
-            org_clauses.append(activities.c.deal_id.in_(org_deal_ids))
-        if not org_clauses:
+        org_clause = _organization_activity_clause(conn, organization_id)
+        if org_clause is None:
             return []
-        clauses.append(or_(*org_clauses))
+        clauses.append(org_clause)
 
     if follow_up:
-        if follow_up == "open":
-            clauses.append(
-                and_(
-                    activities.c.follow_up_date.is_not(None),
-                    activities.c.is_done.is_(False),
-                )
-            )
-        elif follow_up == "overdue":
-            clauses.append(
-                and_(
-                    activities.c.follow_up_date.is_not(None),
-                    activities.c.is_done.is_(False),
-                    activities.c.follow_up_date < today,
-                )
-            )
-        elif follow_up == "done":
-            clauses.append(
-                and_(
-                    activities.c.follow_up_date.is_not(None),
-                    activities.c.is_done.is_(True),
-                )
-            )
-        elif follow_up != "all":
-            raise BusinessRuleError("Invalid follow_up filter")
+        fu_clause = _follow_up_clause(follow_up, today)
+        if fu_clause is not None:
+            clauses.append(fu_clause)
 
     stmt = select(activities)
     if clauses:
@@ -171,19 +202,14 @@ def list_activities(
 
     query = (q or "").strip().lower()
     if query:
-        enriched = [
-            item
-            for item in enriched
-            if query in item["description"].lower()
-            or (item["contact_name"] and query in item["contact_name"].lower())
-            or (item["deal_name"] and query in item["deal_name"].lower())
-            or (item["organization_name"] and query in item["organization_name"].lower())
-        ]
+        return [item for item in enriched if _matches_activity_query(item, query)]
 
     return enriched
 
 
-def _verify_links(conn: Connection, contact_id: int | None, deal_id: int | None) -> None:
+def _verify_links(
+    conn: Connection, contact_id: int | None, deal_id: int | None
+) -> None:
     if contact_id is None and deal_id is None:
         raise BusinessRuleError("An activity must link to a contact, a deal, or both")
     if contact_id is not None:
@@ -193,9 +219,7 @@ def _verify_links(conn: Connection, contact_id: int | None, deal_id: int | None)
         if not exists:
             raise BusinessRuleError("Linked contact does not exist")
     if deal_id is not None:
-        exists = conn.execute(
-            select(deals.c.id).where(deals.c.id == deal_id)
-        ).first()
+        exists = conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first()
         if not exists:
             raise BusinessRuleError("Linked deal does not exist")
 
@@ -222,8 +246,12 @@ def create_activity(conn: Connection, data: dict) -> dict:
         "updated_at": now,
     }
     res = conn.execute(insert(activities).values(**values))
-    new_id = int(res.inserted_primary_key[0])
-    row = conn.execute(select(activities).where(activities.c.id == new_id)).mappings().one()
+    new_id = inserted_id(res)
+    row = (
+        conn.execute(select(activities).where(activities.c.id == new_id))
+        .mappings()
+        .one()
+    )
     return enrich_activities(conn, [dict(row)])[0]
 
 
@@ -236,7 +264,9 @@ def update_activity(conn: Connection, activity_id: int, data: dict) -> dict:
     if not current:
         raise NotFoundError("Activity not found")
     if current["is_system"]:
-        raise BusinessRuleError("System stage-change entries cannot be modified or deleted")
+        raise BusinessRuleError(
+            "System stage-change entries cannot be modified or deleted"
+        )
 
     updates: dict = {}
     if "type" in data and data["type"] is not None:
@@ -258,7 +288,9 @@ def update_activity(conn: Connection, activity_id: int, data: dict) -> dict:
     if "is_done" in data and data["is_done"] is not None:
         updates["is_done"] = bool(data["is_done"])
 
-    next_contact_id = data["contact_id"] if "contact_id" in data else current["contact_id"]
+    next_contact_id = (
+        data["contact_id"] if "contact_id" in data else current["contact_id"]
+    )
     next_deal_id = data["deal_id"] if "deal_id" in data else current["deal_id"]
     if "contact_id" in data or "deal_id" in data:
         _verify_links(conn, next_contact_id, next_deal_id)
@@ -271,7 +303,11 @@ def update_activity(conn: Connection, activity_id: int, data: dict) -> dict:
             update(activities).where(activities.c.id == activity_id).values(**updates)
         )
 
-    row = conn.execute(select(activities).where(activities.c.id == activity_id)).mappings().one()
+    row = (
+        conn.execute(select(activities).where(activities.c.id == activity_id))
+        .mappings()
+        .one()
+    )
     return enrich_activities(conn, [dict(row)])[0]
 
 
@@ -284,7 +320,9 @@ def delete_activity(conn: Connection, activity_id: int) -> None:
     if not current:
         raise NotFoundError("Activity not found")
     if current["is_system"]:
-        raise BusinessRuleError("System stage-change entries cannot be modified or deleted")
+        raise BusinessRuleError(
+            "System stage-change entries cannot be modified or deleted"
+        )
     conn.execute(delete(activities).where(activities.c.id == activity_id))
 
 

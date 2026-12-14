@@ -14,6 +14,7 @@ def create_db_engine(database_url: str | None = None) -> Engine:
     engine = create_engine(url, connect_args=connect_args, future=True)
 
     if engine.dialect.name == "sqlite":
+
         @event.listens_for(engine, "connect")
         def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
             cursor = dbapi_connection.cursor()

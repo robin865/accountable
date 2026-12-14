@@ -113,7 +113,9 @@ textarea:focus-visible {
   color: var(--color-sea-mist);
   font-size: 14px;
   font-weight: 500;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
 .rail-link:hover {
@@ -294,7 +296,9 @@ textarea:focus-visible {
   gap: 7px;
   white-space: nowrap;
   text-decoration: none;
-  transition: opacity 0.12s ease, background 0.12s ease;
+  transition:
+    opacity 0.12s ease,
+    background 0.12s ease;
 }
 
 .btn:hover {
@@ -1170,7 +1174,9 @@ textarea:focus-visible {
   background: rgba(255, 255, 255, 0.55);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
 .won-summary-chip:hover {

@@ -1,9 +1,19 @@
 import { spawnSync } from "node:child_process";
 
+const unitOnly = process.argv.includes("--unit-only");
+
 const steps = [
-  { name: "Backend tests (pytest)", cmd: "uv", args: ["run", "pytest", "backend/tests"] },
+  { name: "Backend tests (pytest)", cmd: "uv", args: ["run", "pytest", "--cov=backend/app", "backend/tests"] },
   { name: "Frontend tests (Vitest)", cmd: "npm", args: ["--workspace", "frontend", "run", "test"] },
-  { name: "End-to-end tests (Playwright)", cmd: "npx", args: ["playwright", "test", "--config=e2e/playwright.config.ts"] },
+  ...(unitOnly
+    ? []
+    : [
+        {
+          name: "End-to-end tests (Playwright)",
+          cmd: "npx",
+          args: ["playwright", "test", "--config=e2e/playwright.config.ts"],
+        },
+      ]),
 ];
 
 const failed = [];

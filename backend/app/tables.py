@@ -77,7 +77,9 @@ deals = Table(
     Column("created_at", String(32), nullable=False),
     Column("updated_at", String(32), nullable=False),
     CheckConstraint("value >= 0", name="ck_deals_value_non_negative"),
-    CheckConstraint("probability >= 0 AND probability <= 100", name="ck_deals_probability_range"),
+    CheckConstraint(
+        "probability >= 0 AND probability <= 100", name="ck_deals_probability_range"
+    ),
     Index("ix_deals_stage_position", "stage", "position"),
     Index("ix_deals_organization_id", "organization_id"),
     Index("ix_deals_contact_id", "contact_id"),
@@ -97,7 +99,9 @@ activities = Table(
     Column("is_done", Boolean, nullable=False, server_default=false()),
     Column("created_at", String(32), nullable=False),
     Column("updated_at", String(32), nullable=False),
-    CheckConstraint("contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_has_link"),
+    CheckConstraint(
+        "contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_has_link"
+    ),
     Index("ix_activities_contact_id", "contact_id"),
     Index("ix_activities_deal_id", "deal_id"),
     Index("ix_activities_occurred_at", "occurred_at"),

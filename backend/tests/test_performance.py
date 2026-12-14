@@ -37,7 +37,9 @@ def test_scale_and_latency_with_500_deals_and_2000_activities(empty_client):
         conn.execute(insert(organizations), org_rows)
         org_ids = [
             r[0]
-            for r in conn.execute(organizations.select().with_only_columns(organizations.c.id)).all()
+            for r in conn.execute(
+                organizations.select().with_only_columns(organizations.c.id)
+            ).all()
         ]
 
         statuses = ("lead", "qualified", "customer")
@@ -56,7 +58,9 @@ def test_scale_and_latency_with_500_deals_and_2000_activities(empty_client):
         ]
         conn.execute(insert(contacts), contact_rows)
         contact_pairs = conn.execute(
-            contacts.select().with_only_columns(contacts.c.id, contacts.c.organization_id)
+            contacts.select().with_only_columns(
+                contacts.c.id, contacts.c.organization_id
+            )
         ).all()
 
         stage_positions = {s: 0 for s in DEAL_STAGES}
@@ -82,14 +86,19 @@ def test_scale_and_latency_with_500_deals_and_2000_activities(empty_client):
             stage_positions[stage] += 1
         conn.execute(insert(deals), deal_rows)
         deal_ids = [
-            r[0] for r in conn.execute(deals.select().with_only_columns(deals.c.id)).all()
+            r[0]
+            for r in conn.execute(deals.select().with_only_columns(deals.c.id)).all()
         ]
 
         act_types = ("note", "call", "email")
         activity_rows = []
         for i in range(2000):
             has_followup = i % 10 == 0
-            fu_date = (today + timedelta(days=(i % 30) - 10)).isoformat() if has_followup else None
+            fu_date = (
+                (today + timedelta(days=(i % 30) - 10)).isoformat()
+                if has_followup
+                else None
+            )
             activity_rows.append(
                 {
                     "type": act_types[i % len(act_types)],

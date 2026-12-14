@@ -23,14 +23,30 @@ export function OrganizationsPage() {
       setOrgs(await crmApi.listOrganizations());
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not load organizations."
+        err instanceof Error ? err.message : "Could not load organizations.",
       );
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    crmApi
+      .listOrganizations()
+      .then((list) => {
+        if (cancelled) return;
+        setOrgs(list);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load organizations.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const columns = useMemo<ColumnDef<Organization, unknown>[]>(
     () => [
@@ -83,7 +99,8 @@ export function OrganizationsPage() {
         header: "Open deals",
         cell: ({ row }) => (
           <span className="mono">
-            {formatCurrency(row.original.open_deal_value)} ({row.original.open_deal_count})
+            {formatCurrency(row.original.open_deal_value)} (
+            {row.original.open_deal_count})
           </span>
         ),
       },
@@ -116,7 +133,7 @@ export function OrganizationsPage() {
         ),
       },
     ],
-    []
+    [],
   );
 
   return (

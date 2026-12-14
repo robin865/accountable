@@ -11,7 +11,9 @@ from backend.app.main import create_app
 
 
 @pytest.fixture()
-def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[TestClient, None, None]:
+def client(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Generator[TestClient, None, None]:
     db_file = tmp_path / "test_accountable.db"
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(db_file))

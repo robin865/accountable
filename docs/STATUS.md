@@ -22,6 +22,11 @@ Prerequisites: Node.js 24+ (26 LTS recommended) and `uv` (Python 3.12+).
    ```bash
    npm test
    ```
+5. Run the full quality check suite (Prettier, ESLint, `tsc`, `ruff format`, `ruff check`, `ty`, `gitleaks`, and `npm test` with >=80% unit test coverage):
+   ```bash
+   npm run check
+   ```
+   Or skip Playwright E2E for a fast local loop (`npm run check:quick`), and fix formatting with `npm run format`.
 
 ## Completed
 
@@ -67,6 +72,13 @@ Tracked from `docs/REVIEW.md` review:
 - [x] **Permission hook hardening (ignored per user)**: Left `.github/hooks/permissions.py` and `.github/hooks/permissions.json` unchanged as requested.
 - [x] **Backend 500 JSON error contract**: Added an unhandled `Exception` handler in `backend/app/main.py` returning HTTP `500` with JSON `{ "detail": "Internal server error" }` per `docs/spec.md` §4.
 - [x] **Pipeline `Won` column expected revenue display**: Updated `frontend/src/components/pipeline/PipelineColumn.tsx` to render `Exp $...` on all columns including `Won` per `docs/spec.md` §6.6.
+
+## Quality harness (`harness`)
+
+- Added `npm run check`, `npm run check:quick`, and `npm run format` (`scripts/run-check.mjs`, `scripts/run-format.mjs`), configured Prettier + ESLint (`typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `complexity <= 15`, with `react-hooks/incompatible-library` disabled for TanStack Table) and Vitest v8 coverage (`>= 80%`) in `frontend/`, and configured `ruff` (`C901 <= 15`), `ty`, and `pytest-cov` (`>= 80%`) in `pyproject.toml`, plus `gitleaks` scanning across git history and tracked working-tree changes (naturally ignoring git-ignored `.env`).
+- Resolved all backend `ruff` (`B008` via `Annotated[Connection, Depends(get_conn)]`, `UP017`, `PLR1730`, `I001`, `C901` in `list_activities`), `ruff format`, and `ty` (`inserted_id` helper) diagnostics; backend coverage is 92%.
+- Resolved all 26 frontend ESLint errors (`complexity`, `jsx-a11y/no-autofocus`, `react-hooks/refs`, `react-hooks/set-state-in-effect`), formatted with Prettier, and expanded Vitest user-scenario integration tests to 64 passing tests (93% line/statement, 87% branch, 94% function coverage).
+- Documented `npm run check`, `npm run check:quick`, and `npm run format` in `AGENTS.md`.
 
 ## Next (post-MVP)
 

@@ -31,10 +31,30 @@ const kpis: DashboardKpis = {
 
 const funnel: FunnelStagePoint[] = [
   { stage: "New", deal_count: 4, total_value: 66000, expected_revenue: 6600 },
-  { stage: "Qualified", deal_count: 3, total_value: 76000, expected_revenue: 19000 },
-  { stage: "Proposal", deal_count: 3, total_value: 58000, expected_revenue: 30400 },
-  { stage: "Negotiation", deal_count: 3, total_value: 52000, expected_revenue: 39000 },
-  { stage: "Won", deal_count: 12, total_value: 318000, expected_revenue: 318000 },
+  {
+    stage: "Qualified",
+    deal_count: 3,
+    total_value: 76000,
+    expected_revenue: 19000,
+  },
+  {
+    stage: "Proposal",
+    deal_count: 3,
+    total_value: 58000,
+    expected_revenue: 30400,
+  },
+  {
+    stage: "Negotiation",
+    deal_count: 3,
+    total_value: 52000,
+    expected_revenue: 39000,
+  },
+  {
+    stage: "Won",
+    deal_count: 12,
+    total_value: 318000,
+    expected_revenue: 318000,
+  },
 ];
 
 const followUps: Activity[] = [
@@ -71,14 +91,22 @@ describe("Dashboard components", () => {
     const { container } = render(
       <MemoryRouter>
         <SalesFunnelCard stages={funnel} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     expect(screen.getByText("$66,000")).toBeInTheDocument();
     expect(screen.getByText("$76,000")).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(5);
 
-    const bars = Array.from(container.querySelectorAll<HTMLElement>(".geo-bar"));
-    expect(bars.map((b) => b.style.width)).toEqual(["73%", "84%", "64%", "57%", "100%"]);
+    const bars = Array.from(
+      container.querySelectorAll<HTMLElement>(".geo-bar"),
+    );
+    expect(bars.map((b) => b.style.width)).toEqual([
+      "73%",
+      "84%",
+      "64%",
+      "57%",
+      "100%",
+    ]);
   });
 
   it("triggers inline mark done and renders empty state when no follow-ups", async () => {
@@ -86,17 +114,23 @@ describe("Dashboard components", () => {
     const onMarkDone = vi.fn();
     const { rerender } = render(
       <MemoryRouter>
-        <FollowUpsTable followUps={followUps} busyId={null} onMarkDone={onMarkDone} />
-      </MemoryRouter>
+        <FollowUpsTable
+          followUps={followUps}
+          busyId={null}
+          onMarkDone={onMarkDone}
+        />
+      </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole("button", { name: 'Mark "Send revised redlines" done' }));
+    await user.click(
+      screen.getByRole("button", { name: 'Mark "Send revised redlines" done' }),
+    );
     expect(onMarkDone).toHaveBeenCalledWith(1);
 
     rerender(
       <MemoryRouter>
         <FollowUpsTable followUps={[]} busyId={null} onMarkDone={onMarkDone} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     expect(screen.getByText("All caught up")).toBeInTheDocument();
   });
@@ -125,7 +159,7 @@ describe("Dashboard components", () => {
         <DndContext>
           <PipelineColumn stage="Won" deals={wonDeals} onAddDeal={vi.fn()} />
         </DndContext>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByTestId("col-count-Won")).toHaveTextContent("5");
@@ -149,7 +183,7 @@ describe("Dashboard components", () => {
     render(
       <MemoryRouter>
         <RecentActivityList activities={followUps} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     const viewAll = screen.getByRole("link", { name: "View all" });
     expect(viewAll).toHaveAttribute("href", "/activities");

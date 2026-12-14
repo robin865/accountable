@@ -17,7 +17,10 @@ export function PipelineMeterBar({ dealsByStage }: PipelineMeterBarProps) {
   });
 
   const openPipelineValue = openStageTotals.reduce((s, x) => s + x.value, 0);
-  const openExpectedRevenue = openStageTotals.reduce((s, x) => s + x.expected, 0);
+  const openExpectedRevenue = openStageTotals.reduce(
+    (s, x) => s + x.expected,
+    0,
+  );
   const openDealCount = openStageTotals.reduce((s, x) => s + x.count, 0);
 
   return (
@@ -72,7 +75,11 @@ export function PipelineMeterBar({ dealsByStage }: PipelineMeterBarProps) {
         </div>
       </div>
 
-      <div className="meter-bar" role="img" aria-label="Stage share of open pipeline value">
+      <div
+        className="meter-bar"
+        role="img"
+        aria-label="Stage share of open pipeline value"
+      >
         {openStageTotals.map((s) => {
           const widthPct =
             openPipelineValue > 0 ? (s.value / openPipelineValue) * 100 : 0;

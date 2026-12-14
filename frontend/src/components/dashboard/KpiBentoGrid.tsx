@@ -10,8 +10,8 @@ export function KpiBentoGrid({ kpis }: { kpis: DashboardKpis }) {
           {formatCurrency(kpis.open_expected_revenue)}
         </div>
         <div className="bento-foot">
-          Weighted across <span className="mono">{kpis.open_deal_count}</span> open{" "}
-          {kpis.open_deal_count === 1 ? "deal" : "deals"}
+          Weighted across <span className="mono">{kpis.open_deal_count}</span>{" "}
+          open {kpis.open_deal_count === 1 ? "deal" : "deals"}
         </div>
       </div>
 
@@ -55,7 +55,8 @@ export function KpiBentoGrid({ kpis }: { kpis: DashboardKpis }) {
           )}
           {kpis.due_today_follow_ups > 0 && (
             <span>
-              <span className="mono">{kpis.due_today_follow_ups}</span> due today
+              <span className="mono">{kpis.due_today_follow_ups}</span> due
+              today
             </span>
           )}
           {kpis.overdue_follow_ups === 0 && kpis.due_today_follow_ups === 0 && (

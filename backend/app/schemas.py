@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -33,13 +33,13 @@ def _validate_optional_date(value: str | None) -> str | None:
     try:
         date.fromisoformat(cleaned)
     except ValueError as exc:
-        raise ValueError("Date must be a valid calendar date in YYYY-MM-DD format") from exc
+        raise ValueError(
+            "Date must be a valid calendar date in YYYY-MM-DD format"
+        ) from exc
     return cleaned
 
 
-def _validate_optional_timestamp(
-    value: str | None, *, allow_blank: bool
-) -> str | None:
+def _validate_optional_timestamp(value: str | None, *, allow_blank: bool) -> str | None:
     if value is None:
         return None
     cleaned = value.strip()
@@ -50,12 +50,14 @@ def _validate_optional_timestamp(
     if "T" not in cleaned and "t" not in cleaned and " " not in cleaned:
         raise ValueError("Occurred at must be a valid ISO-8601 timestamp")
     try:
-        parsed = datetime.fromisoformat(cleaned.replace("Z", "+00:00").replace("z", "+00:00"))
+        parsed = datetime.fromisoformat(
+            cleaned.replace("Z", "+00:00").replace("z", "+00:00")
+        )
     except ValueError as exc:
         raise ValueError("Occurred at must be a valid ISO-8601 timestamp") from exc
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _validate_optional_website(value: str | None) -> str | None:

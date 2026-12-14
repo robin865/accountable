@@ -24,7 +24,9 @@ export function FollowUpsTable({
       {followUps.length === 0 ? (
         <div className="empty-state">
           <strong>All caught up</strong>
-          <span>Log a follow-up date on any contact or deal to see tasks here.</span>
+          <span>
+            Log a follow-up date on any contact or deal to see tasks here.
+          </span>
         </div>
       ) : (
         <table className="data-table">
@@ -61,7 +63,10 @@ export function FollowUpsTable({
                   </td>
                   <td>{item.description}</td>
                   <td>
-                    <Link to={recordHref} style={{ fontWeight: 500, fontSize: 13 }}>
+                    <Link
+                      to={recordHref}
+                      style={{ fontWeight: 500, fontSize: 13 }}
+                    >
                       {recordLabel}
                     </Link>
                   </td>
@@ -75,7 +80,10 @@ export function FollowUpsTable({
                     ) : (
                       <span
                         className="mono"
-                        style={{ color: "var(--color-ink-muted)", fontSize: 12.5 }}
+                        style={{
+                          color: "var(--color-ink-muted)",
+                          fontSize: 12.5,
+                        }}
                       >
                         {item.follow_up_date}
                       </span>

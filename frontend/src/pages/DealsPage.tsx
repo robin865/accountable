@@ -37,8 +37,27 @@ export function DealsPage() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    Promise.all([
+      crmApi.listDeals(),
+      crmApi.listOrganizations(),
+      crmApi.listContacts(),
+    ])
+      .then(([dList, oList, cList]) => {
+        if (cancelled) return;
+        setDeals(dList);
+        setOrganizations(oList);
+        setContacts(cList);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Could not load deals.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const columns = useMemo<ColumnDef<Deal, unknown>[]>(
     () => [
@@ -106,7 +125,9 @@ export function DealsPage() {
         accessorKey: "close_date",
         header: "Close date",
         cell: ({ row }) => (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
             <span
               className="mono"
               style={{
@@ -152,7 +173,7 @@ export function DealsPage() {
         ),
       },
     ],
-    []
+    [],
   );
 
   return (

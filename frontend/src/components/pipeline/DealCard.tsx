@@ -9,18 +9,20 @@ interface DealCardProps {
   isOverlay?: boolean;
 }
 
-export function DealCardContent({
-  deal,
-  isOverlay = false,
-}: DealCardProps) {
-  const isCustomProb = deal.probability !== STAGE_DEFAULT_PROBABILITY[deal.stage];
+export function DealCardContent({ deal, isOverlay = false }: DealCardProps) {
+  const isCustomProb =
+    deal.probability !== STAGE_DEFAULT_PROBABILITY[deal.stage];
 
   return (
     <>
       {deal.is_overdue && (
         <span
           className="pill pill-alert"
-          style={{ alignSelf: "flex-start", fontSize: 10.5, padding: "2px 7px" }}
+          style={{
+            alignSelf: "flex-start",
+            fontSize: 10.5,
+            padding: "2px 7px",
+          }}
         >
           Overdue
         </span>
@@ -29,7 +31,11 @@ export function DealCardContent({
         {isOverlay ? (
           <span className="card-title">{deal.name}</span>
         ) : (
-          <Link to={`/deals/${deal.id}`} className="card-title" draggable={false}>
+          <Link
+            to={`/deals/${deal.id}`}
+            className="card-title"
+            draggable={false}
+          >
             {deal.name}
           </Link>
         )}

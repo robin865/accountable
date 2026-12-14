@@ -8,6 +8,7 @@ from backend.app.services.common import (
     NotFoundError,
     calc_expected_revenue,
     clean_optional,
+    inserted_id,
     is_deal_overdue,
     local_today_iso,
     utc_now_iso,
@@ -58,12 +59,12 @@ def compact_stage_positions(conn: Connection, stage: str) -> None:
     ).all()
     for idx, row in enumerate(rows):
         if row.position != idx:
-            conn.execute(
-                update(deals).where(deals.c.id == row.id).values(position=idx)
-            )
+            conn.execute(update(deals).where(deals.c.id == row.id).values(position=idx))
 
 
-def _enrich_deals(conn: Connection, rows: list[dict], today: str | None = None) -> list[dict]:
+def _enrich_deals(
+    conn: Connection, rows: list[dict], today: str | None = None
+) -> list[dict]:
     if not rows:
         return []
     ref_today = today or local_today_iso()
@@ -90,8 +91,12 @@ def _enrich_deals(conn: Connection, rows: list[dict], today: str | None = None) 
         {
             **r,
             "organization_name": org_names.get(r["organization_id"], ""),
-            "contact_name": contact_names.get(r["contact_id"]) if r["contact_id"] else None,
-            "expected_revenue": calc_expected_revenue(int(r["value"]), int(r["probability"])),
+            "contact_name": contact_names.get(r["contact_id"])
+            if r["contact_id"]
+            else None,
+            "expected_revenue": calc_expected_revenue(
+                int(r["value"]), int(r["probability"])
+            ),
             "is_overdue": is_deal_overdue(r["stage"], r["close_date"], ref_today),
         }
         for r in rows
@@ -99,7 +104,9 @@ def _enrich_deals(conn: Connection, rows: list[dict], today: str | None = None) 
 
 
 def get_board_summary(conn: Connection) -> dict:
-    all_rows = conn.execute(select(deals.c.stage, deals.c.value, deals.c.probability)).all()
+    all_rows = conn.execute(
+        select(deals.c.stage, deals.c.value, deals.c.probability)
+    ).all()
     columns: dict[str, dict] = {
         s: {"stage": s, "deal_count": 0, "total_value": 0, "expected_revenue": 0}
         for s in DEAL_STAGES
@@ -129,7 +136,9 @@ def list_deals(conn: Connection) -> list[dict]:
     rows = [
         dict(r)
         for r in conn.execute(
-            select(deals).order_by(asc(deals.c.stage), asc(deals.c.position), asc(deals.c.id))
+            select(deals).order_by(
+                asc(deals.c.stage), asc(deals.c.position), asc(deals.c.id)
+            )
         )
         .mappings()
         .all()
@@ -149,9 +158,9 @@ def get_deal(conn: Connection, deal_id: int) -> dict:
 
     org_row = (
         conn.execute(
-            select(organizations.c.id, organizations.c.name, organizations.c.industry).where(
-                organizations.c.id == row["organization_id"]
-            )
+            select(
+                organizations.c.id, organizations.c.name, organizations.c.industry
+            ).where(organizations.c.id == row["organization_id"])
         )
         .mappings()
         .one()
@@ -230,18 +239,26 @@ def create_deal(conn: Connection, data: dict) -> dict:
         "updated_at": now,
     }
     res = conn.execute(insert(deals).values(**values))
-    new_id = int(res.inserted_primary_key[0])
+    new_id = inserted_id(res)
     row = conn.execute(select(deals).where(deals.c.id == new_id)).mappings().one()
     return _enrich_deals(conn, [dict(row)])[0]
 
 
 def update_deal(conn: Connection, deal_id: int, data: dict) -> dict:
-    current = conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().first()
+    current = (
+        conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().first()
+    )
     if not current:
         raise NotFoundError("Deal not found")
 
-    next_org_id = int(data["organization_id"]) if "organization_id" in data and data["organization_id"] is not None else int(current["organization_id"])
-    next_contact_id = data["contact_id"] if "contact_id" in data else current["contact_id"]
+    next_org_id = (
+        int(data["organization_id"])
+        if "organization_id" in data and data["organization_id"] is not None
+        else int(current["organization_id"])
+    )
+    next_contact_id = (
+        data["contact_id"] if "contact_id" in data else current["contact_id"]
+    )
     _validate_org_and_contact(conn, next_org_id, next_contact_id)
 
     updates: dict = {}
@@ -255,7 +272,9 @@ def update_deal(conn: Connection, deal_id: int, data: dict) -> dict:
         updates["value"] = int(data["value"])
 
     old_stage = current["stage"]
-    new_stage = data["stage"] if ("stage" in data and data["stage"] is not None) else old_stage
+    new_stage = (
+        data["stage"] if ("stage" in data and data["stage"] is not None) else old_stage
+    )
     if new_stage not in DEAL_STAGES:
         raise BusinessRuleError("Invalid deal stage")
     stage_changed = new_stage != old_stage
@@ -294,11 +313,15 @@ def update_deal(conn: Connection, deal_id: int, data: dict) -> dict:
     return _enrich_deals(conn, [dict(row)])[0]
 
 
-def move_deal(conn: Connection, deal_id: int, target_stage: str, target_position: int) -> dict:
+def move_deal(
+    conn: Connection, deal_id: int, target_stage: str, target_position: int
+) -> dict:
     if target_stage not in DEAL_STAGES:
         raise BusinessRuleError("Invalid deal stage")
 
-    current = conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().first()
+    current = (
+        conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().first()
+    )
     if not current:
         raise NotFoundError("Deal not found")
 
@@ -337,7 +360,9 @@ def move_deal(conn: Connection, deal_id: int, target_stage: str, target_position
         compact_stage_positions(conn, old_stage)
         insert_stage_change(conn, deal_id, old_stage, target_stage)
 
-    updated_row = conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().one()
+    updated_row = (
+        conn.execute(select(deals).where(deals.c.id == deal_id)).mappings().one()
+    )
     return {
         "deal": _enrich_deals(conn, [dict(updated_row)])[0],
         "board_summary": get_board_summary(conn),
@@ -376,9 +401,11 @@ def get_deal_delete_impact(conn: Connection, deal_id: int) -> dict:
 
 
 def delete_deal(conn: Connection, deal_id: int) -> None:
-    current = conn.execute(
-        select(deals.c.id, deals.c.stage).where(deals.c.id == deal_id)
-    ).mappings().first()
+    current = (
+        conn.execute(select(deals.c.id, deals.c.stage).where(deals.c.id == deal_id))
+        .mappings()
+        .first()
+    )
     if not current:
         raise NotFoundError("Deal not found")
 

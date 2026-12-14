@@ -11,16 +11,142 @@ import type {
 } from "../types/crm";
 import { formatCurrency } from "../utils/format";
 import { AppShell } from "../components/layout/AppShell";
-import { OverdueBadge, StageBadge, StatusBadge } from "../components/common/Badges";
+import {
+  OverdueBadge,
+  StageBadge,
+  StatusBadge,
+} from "../components/common/Badges";
 import { DeleteConfirmDialog } from "../components/common/DeleteConfirmDialog";
 import { ContactFormModal } from "../components/forms/ContactFormModal";
 import { ActivityFormModal } from "../components/forms/ActivityFormModal";
 import { ActivityTimeline } from "../components/timeline/ActivityTimeline";
 
-export function ContactDetailPage() {
-  const { id } = useParams();
+interface ContactDetailActionsProps {
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+function ContactDetailActions({ onEdit, onDelete }: ContactDetailActionsProps) {
+  return (
+    <>
+      <Link to="/contacts" className="btn btn-secondary">
+        <ArrowLeft size={15} />
+        Contacts
+      </Link>
+      <button type="button" className="btn btn-secondary" onClick={onEdit}>
+        <Pencil size={15} />
+        Edit
+      </button>
+      <button type="button" className="btn btn-danger" onClick={onDelete}>
+        <Trash2 size={15} />
+        Delete
+      </button>
+    </>
+  );
+}
+
+function ContactDetailsPanel({ contact }: { contact: ContactDetail }) {
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Details</h2>
+        <StatusBadge status={contact.status} />
+      </div>
+      <div className="meta-list">
+        <div>
+          <div className="meta-item-label">Organization</div>
+          <div className="meta-item-val">
+            {contact.organization ? (
+              <Link to={`/organizations/${contact.organization.id}`}>
+                {contact.organization.name}
+              </Link>
+            ) : (
+              "No organization"
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="meta-item-label">Email</div>
+          <div className="meta-item-val">{contact.email || "—"}</div>
+        </div>
+        <div>
+          <div className="meta-item-label">Phone</div>
+          <div className="meta-item-val mono">{contact.phone || "—"}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ContactDealsPanel({ contact }: { contact: ContactDetail }) {
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Linked deals ({contact.deals.length})</h2>
+        <span className="panel-meta">Where {contact.name} is main contact</span>
+      </div>
+      {contact.deals.length === 0 ? (
+        <div className="empty-state">
+          <strong>No linked deals</strong>
+          <span>Deals naming {contact.name} as main contact appear here.</span>
+        </div>
+      ) : (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Deal</th>
+              <th>Stage</th>
+              <th style={{ textAlign: "right" }}>Value</th>
+              <th style={{ textAlign: "right" }}>Probability</th>
+              <th style={{ textAlign: "right" }}>Close date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {contact.deals.map((d) => (
+              <tr key={d.id}>
+                <td>
+                  <Link to={`/deals/${d.id}`} style={{ fontWeight: 600 }}>
+                    {d.name}
+                  </Link>
+                </td>
+                <td>
+                  <StageBadge stage={d.stage} />
+                </td>
+                <td
+                  className="mono"
+                  style={{ textAlign: "right", fontWeight: 600 }}
+                >
+                  {formatCurrency(d.value)}
+                </td>
+                <td className="mono" style={{ textAlign: "right" }}>
+                  {d.probability}%
+                </td>
+                <td style={{ textAlign: "right" }}>
+                  <span className="mono" style={{ fontSize: 12.5 }}>
+                    {d.close_date || "—"}
+                  </span>{" "}
+                  {d.is_overdue && <OverdueBadge />}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function fetchContactDetailBundle(contactId: number) {
+  return Promise.all([
+    crmApi.getContact(contactId),
+    crmApi.listOrganizations(),
+    crmApi.listContacts(),
+    crmApi.listDeals(),
+  ]);
+}
+
+function ContactDetailView({ contactId }: { contactId: number }) {
   const navigate = useNavigate();
-  const contactId = Number(id);
 
   const [contact, setContact] = useState<ContactDetail | null>(null);
   const [allOrgs, setAllOrgs] = useState<Organization[]>([]);
@@ -39,12 +165,8 @@ export function ContactDetailPage() {
     const reqId = ++requestIdRef.current;
     setError(null);
     try {
-      const [detail, orgList, contactList, dealList] = await Promise.all([
-        crmApi.getContact(contactId),
-        crmApi.listOrganizations(),
-        crmApi.listContacts(),
-        crmApi.listDeals(),
-      ]);
+      const [detail, orgList, contactList, dealList] =
+        await fetchContactDetailBundle(contactId);
       if (reqId !== requestIdRef.current) return;
       setContact(detail);
       setAllOrgs(orgList);
@@ -57,18 +179,35 @@ export function ContactDetailPage() {
   }, [contactId]);
 
   useEffect(() => {
-    void load();
+    const reqId = ++requestIdRef.current;
+    fetchContactDetailBundle(contactId)
+      .then(([detail, orgList, contactList, dealList]) => {
+        if (reqId !== requestIdRef.current) return;
+        setContact(detail);
+        setAllOrgs(orgList);
+        setAllContacts(contactList);
+        setAllDeals(dealList);
+        setError(null);
+      })
+      .catch((err) => {
+        if (reqId !== requestIdRef.current) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load contact.",
+        );
+      });
     return () => {
       requestIdRef.current += 1;
     };
-  }, [load]);
+  }, [contactId]);
 
   async function handleDeleteActivity(activity: Activity) {
     try {
       await crmApi.deleteActivity(activity.id);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete activity.");
+      setError(
+        err instanceof Error ? err.message : "Could not delete activity.",
+      );
     }
   }
 
@@ -77,7 +216,9 @@ export function ContactDetailPage() {
       await crmApi.updateActivity(activity.id, { is_done: !activity.is_done });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update follow-up.");
+      setError(
+        err instanceof Error ? err.message : "Could not update follow-up.",
+      );
     }
   }
 
@@ -89,28 +230,10 @@ export function ContactDetailPage() {
       onRetry={load}
       actions={
         contact && (
-          <>
-            <Link to="/contacts" className="btn btn-secondary">
-              <ArrowLeft size={15} />
-              Contacts
-            </Link>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setEditOpen(true)}
-            >
-              <Pencil size={15} />
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 size={15} />
-              Delete
-            </button>
-          </>
+          <ContactDetailActions
+            onEdit={() => setEditOpen(true)}
+            onDelete={() => setDeleteOpen(true)}
+          />
         )
       }
     >
@@ -122,86 +245,8 @@ export function ContactDetailPage() {
         </div>
       ) : (
         <>
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Details</h2>
-              <StatusBadge status={contact.status} />
-            </div>
-            <div className="meta-list">
-              <div>
-                <div className="meta-item-label">Organization</div>
-                <div className="meta-item-val">
-                  {contact.organization ? (
-                    <Link to={`/organizations/${contact.organization.id}`}>
-                      {contact.organization.name}
-                    </Link>
-                  ) : (
-                    "No organization"
-                  )}
-                </div>
-              </div>
-              <div>
-                <div className="meta-item-label">Email</div>
-                <div className="meta-item-val">{contact.email || "—"}</div>
-              </div>
-              <div>
-                <div className="meta-item-label">Phone</div>
-                <div className="meta-item-val mono">{contact.phone || "—"}</div>
-              </div>
-            </div>
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Linked deals ({contact.deals.length})</h2>
-              <span className="panel-meta">Where {contact.name} is main contact</span>
-            </div>
-            {contact.deals.length === 0 ? (
-              <div className="empty-state">
-                <strong>No linked deals</strong>
-                <span>Deals naming {contact.name} as main contact appear here.</span>
-              </div>
-            ) : (
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Deal</th>
-                    <th>Stage</th>
-                    <th style={{ textAlign: "right" }}>Value</th>
-                    <th style={{ textAlign: "right" }}>Probability</th>
-                    <th style={{ textAlign: "right" }}>Close date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {contact.deals.map((d) => (
-                    <tr key={d.id}>
-                      <td>
-                        <Link to={`/deals/${d.id}`} style={{ fontWeight: 600 }}>
-                          {d.name}
-                        </Link>
-                      </td>
-                      <td>
-                        <StageBadge stage={d.stage} />
-                      </td>
-                      <td className="mono" style={{ textAlign: "right", fontWeight: 600 }}>
-                        {formatCurrency(d.value)}
-                      </td>
-                      <td className="mono" style={{ textAlign: "right" }}>
-                        {d.probability}%
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <span className="mono" style={{ fontSize: 12.5 }}>
-                          {d.close_date || "—"}
-                        </span>{" "}
-                        {d.is_overdue && <OverdueBadge />}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </section>
-
+          <ContactDetailsPanel contact={contact} />
+          <ContactDealsPanel contact={contact} />
           <ActivityTimeline
             items={contact.timeline}
             onLogNew={() => {
@@ -260,4 +305,9 @@ export function ContactDetailPage() {
       />
     </AppShell>
   );
+}
+
+export function ContactDetailPage() {
+  const { id } = useParams();
+  return <ContactDetailView key={id} contactId={Number(id)} />;
 }

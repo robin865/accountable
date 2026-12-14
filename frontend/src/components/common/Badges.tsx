@@ -1,5 +1,9 @@
 import { Lock } from "lucide-react";
-import type { AllActivityType, ContactStatus, DealStage } from "../../types/crm";
+import type {
+  AllActivityType,
+  ContactStatus,
+  DealStage,
+} from "../../types/crm";
 import { STAGE_COLORS } from "../../utils/format";
 
 export function StageBadge({ stage }: { stage: DealStage }) {

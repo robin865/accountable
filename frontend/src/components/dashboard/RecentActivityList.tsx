@@ -19,7 +19,9 @@ export function RecentActivityList({ activities }: { activities: Activity[] }) {
       {activities.length === 0 ? (
         <div className="empty-state">
           <strong>No recent activity</strong>
-          <span>Logged notes, calls, emails, and deal stage moves appear here.</span>
+          <span>
+            Logged notes, calls, emails, and deal stage moves appear here.
+          </span>
         </div>
       ) : (
         <div className="timeline">
@@ -44,7 +46,9 @@ export function RecentActivityList({ activities }: { activities: Activity[] }) {
                     </div>
                   )}
                 </div>
-                <div className="tl-time mono">{formatTimestamp(item.occurred_at)}</div>
+                <div className="tl-time mono">
+                  {formatTimestamp(item.occurred_at)}
+                </div>
               </div>
             );
           })}

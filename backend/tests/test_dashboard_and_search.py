@@ -123,7 +123,10 @@ def test_not_found_and_year_boundary_monthly_won(empty_client):
     assert empty_client.get("/api/organizations/99999").status_code == 404
     assert empty_client.get("/api/contacts/99999").status_code == 404
     assert empty_client.get("/api/deals/99999").status_code == 404
-    assert empty_client.patch("/api/activities/99999", json={"is_done": True}).status_code == 404
+    assert (
+        empty_client.patch("/api/activities/99999", json={"is_done": True}).status_code
+        == 404
+    )
     assert (
         empty_client.post(
             "/api/deals/99999/move", json={"stage": "Won", "position": 0}

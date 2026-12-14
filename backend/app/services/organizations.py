@@ -7,6 +7,7 @@ from backend.app.services.common import (
     NotFoundError,
     calc_expected_revenue,
     clean_optional,
+    inserted_id,
     is_deal_overdue,
     local_today_iso,
     utc_now_iso,
@@ -17,7 +18,11 @@ from backend.app.tables import OPEN_STAGES, activities, contacts, deals, organiz
 
 def list_organizations(conn: Connection) -> list[dict]:
     org_rows = (
-        conn.execute(select(organizations).order_by(asc(func.lower(organizations.c.name)), asc(organizations.c.id)))
+        conn.execute(
+            select(organizations).order_by(
+                asc(func.lower(organizations.c.name)), asc(organizations.c.id)
+            )
+        )
         .mappings()
         .all()
     )
@@ -103,8 +108,12 @@ def get_organization(conn: Connection, org_id: int) -> dict:
         {
             **dict(d),
             "organization_name": org["name"],
-            "contact_name": contact_name_by_id.get(d["contact_id"]) if d["contact_id"] else None,
-            "expected_revenue": calc_expected_revenue(int(d["value"]), int(d["probability"])),
+            "contact_name": contact_name_by_id.get(d["contact_id"])
+            if d["contact_id"]
+            else None,
+            "expected_revenue": calc_expected_revenue(
+                int(d["value"]), int(d["probability"])
+            ),
             "is_overdue": is_deal_overdue(d["stage"], d["close_date"], today),
         }
         for d in org_deals
@@ -154,8 +163,12 @@ def create_organization(conn: Connection, data: dict) -> dict:
         "updated_at": now,
     }
     res = conn.execute(insert(organizations).values(**values))
-    new_id = int(res.inserted_primary_key[0])
-    row = conn.execute(select(organizations).where(organizations.c.id == new_id)).mappings().one()
+    new_id = inserted_id(res)
+    row = (
+        conn.execute(select(organizations).where(organizations.c.id == new_id))
+        .mappings()
+        .one()
+    )
     return {
         **dict(row),
         "contact_count": 0,
@@ -195,7 +208,9 @@ def update_organization(conn: Connection, org_id: int, data: dict) -> dict:
 
 
 def _org_linked_ids(conn: Connection, org_id: int) -> tuple[list[int], list[int]]:
-    org = conn.execute(select(organizations.c.id).where(organizations.c.id == org_id)).first()
+    org = conn.execute(
+        select(organizations.c.id).where(organizations.c.id == org_id)
+    ).first()
     if not org:
         raise NotFoundError("Organization not found")
     contact_ids = [
@@ -206,7 +221,9 @@ def _org_linked_ids(conn: Connection, org_id: int) -> tuple[list[int], list[int]
     ]
     deal_ids = [
         r[0]
-        for r in conn.execute(select(deals.c.id).where(deals.c.organization_id == org_id))
+        for r in conn.execute(
+            select(deals.c.id).where(deals.c.organization_id == org_id)
+        )
     ]
     return contact_ids, deal_ids
 

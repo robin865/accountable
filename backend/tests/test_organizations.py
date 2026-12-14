@@ -44,7 +44,11 @@ def test_organization_crud_and_computed_counts(empty_client):
     # Add contact and two deals (one open, one won)
     c = empty_client.post(
         "/api/contacts",
-        json={"name": "Alice Ward", "organization_id": org["id"], "status": "qualified"},
+        json={
+            "name": "Alice Ward",
+            "organization_id": org["id"],
+            "status": "qualified",
+        },
     ).json()
     empty_client.post(
         "/api/deals",
@@ -83,7 +87,9 @@ def test_organization_crud_and_computed_counts(empty_client):
 
 def test_organization_delete_impact_and_cascade(empty_client):
     org = empty_client.post("/api/organizations", json={"name": "Cascade Corp"}).json()
-    other = empty_client.post("/api/organizations", json={"name": "Survivor Corp"}).json()
+    other = empty_client.post(
+        "/api/organizations", json={"name": "Survivor Corp"}
+    ).json()
 
     c = empty_client.post(
         "/api/contacts", json={"name": "Bob Lee", "organization_id": org["id"]}

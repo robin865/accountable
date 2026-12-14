@@ -98,7 +98,7 @@ export function DataTable<T>({
                         <span className="sort-header">
                           {flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
                           {canSort &&
                             (sorted === "asc" ? (

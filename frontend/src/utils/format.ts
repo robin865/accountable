@@ -44,7 +44,10 @@ export function formatCurrency(amount: number): string {
   return usdFormatter.format(Math.round(amount));
 }
 
-export function calcExpectedRevenue(value: number, probability: number): number {
+export function calcExpectedRevenue(
+  value: number,
+  probability: number,
+): number {
   return Math.round((value * probability) / 100);
 }
 
@@ -57,7 +60,7 @@ export function localTodayIso(now: Date = new Date()): string {
 
 export function isOverdueDate(
   dateStr: string | null | undefined,
-  today: string = localTodayIso()
+  today: string = localTodayIso(),
 ): boolean {
   if (!dateStr) return false;
   return dateStr < today;
@@ -65,7 +68,7 @@ export function isOverdueDate(
 
 export function isDueTodayDate(
   dateStr: string | null | undefined,
-  today: string = localTodayIso()
+  today: string = localTodayIso(),
 ): boolean {
   if (!dateStr) return false;
   return dateStr === today;
@@ -74,13 +77,16 @@ export function isDueTodayDate(
 export function isOpenDealOverdue(
   stage: DealStage,
   closeDate: string | null | undefined,
-  today: string = localTodayIso()
+  today: string = localTodayIso(),
 ): boolean {
   if (!OPEN_STAGES.includes(stage)) return false;
   return isOverdueDate(closeDate, today);
 }
 
-export function formatTimestamp(iso: string, today: string = localTodayIso()): string {
+export function formatTimestamp(
+  iso: string,
+  today: string = localTodayIso(),
+): string {
   if (!iso) return "";
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return iso;
@@ -98,28 +104,31 @@ export function formatTimestamp(iso: string, today: string = localTodayIso()): s
 export function findDuplicateOrganization(
   organizations: Organization[],
   name: string,
-  excludeId?: number
+  excludeId?: number,
 ): Organization | undefined {
   const target = name.trim().toLowerCase();
   if (!target) return undefined;
   return organizations.find(
-    (o) => o.id !== excludeId && o.name.trim().toLowerCase() === target
+    (o) => o.id !== excludeId && o.name.trim().toLowerCase() === target,
   );
 }
 
 export function findDuplicateContactEmail(
   contacts: Contact[],
   email: string,
-  excludeId?: number
+  excludeId?: number,
 ): Contact | undefined {
   const target = email.trim().toLowerCase();
   if (!target) return undefined;
   return contacts.find(
-    (c) => c.id !== excludeId && c.email && c.email.trim().toLowerCase() === target
+    (c) =>
+      c.id !== excludeId && c.email && c.email.trim().toLowerCase() === target,
   );
 }
 
-export function getSafeExternalUrl(raw: string | null | undefined): string | null {
+export function getSafeExternalUrl(
+  raw: string | null | undefined,
+): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;

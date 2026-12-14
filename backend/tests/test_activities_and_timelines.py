@@ -84,7 +84,9 @@ def test_activity_crud_system_readonly_and_deduplicated_contact_timeline(empty_c
     ).json()
 
     # Move deal to trigger read-only stage_change entry
-    empty_client.post(f"/api/deals/{d['id']}/move", json={"stage": "Qualified", "position": 0})
+    empty_client.post(
+        f"/api/deals/{d['id']}/move", json={"stage": "Qualified", "position": 0}
+    )
 
     # Contact timeline should have all 4 items, deduplicated, newest first
     c_timeline = empty_client.get(f"/api/contacts/{c['id']}").json()["timeline"]
@@ -96,7 +98,9 @@ def test_activity_crud_system_readonly_and_deduplicated_contact_timeline(empty_c
     # System stage_change entry cannot be edited or deleted
     sys_id = c_timeline[0]["id"]
     assert (
-        empty_client.patch(f"/api/activities/{sys_id}", json={"description": "Hacked"}).status_code
+        empty_client.patch(
+            f"/api/activities/{sys_id}", json={"description": "Hacked"}
+        ).status_code
         == 400
     )
     assert empty_client.delete(f"/api/activities/{sys_id}").status_code == 400
@@ -111,7 +115,8 @@ def test_activity_crud_system_readonly_and_deduplicated_contact_timeline(empty_c
 
     # User activity can be edited, marked done, and deleted
     toggled = empty_client.patch(
-        f"/api/activities/{a1['id']}", json={"is_done": True, "description": "Updated call"}
+        f"/api/activities/{a1['id']}",
+        json={"is_done": True, "description": "Updated call"},
     ).json()
     assert toggled["is_done"] is True
     assert toggled["description"] == "Updated call"
@@ -121,7 +126,9 @@ def test_activity_crud_system_readonly_and_deduplicated_contact_timeline(empty_c
 
 
 def test_organization_rolled_up_timeline_and_global_activities_filters(empty_client):
-    org_a = empty_client.post("/api/organizations", json={"name": "Alpha Logistics"}).json()
+    org_a = empty_client.post(
+        "/api/organizations", json={"name": "Alpha Logistics"}
+    ).json()
     org_b = empty_client.post("/api/organizations", json={"name": "Beta Health"}).json()
 
     ca1 = empty_client.post(
@@ -193,7 +200,9 @@ def test_organization_rolled_up_timeline_and_global_activities_filters(empty_cli
             "is_done": False,
         },
     ).json()
-    empty_client.post(f"/api/deals/{da['id']}/move", json={"stage": "Proposal", "position": 0})
+    empty_client.post(
+        f"/api/deals/{da['id']}/move", json={"stage": "Proposal", "position": 0}
+    )
 
     # Beta activity (must NOT appear in Alpha's rolled-up timeline)
     b_act = empty_client.post(
@@ -212,7 +221,11 @@ def test_organization_rolled_up_timeline_and_global_activities_filters(empty_cli
     alpha_tl = alpha_detail["timeline"]
     assert len(alpha_tl) == 4
     assert alpha_tl[0]["type"] == "stage_change"
-    assert [item["id"] for item in alpha_tl[1:]] == [a_deal["id"], a_dual["id"], a_contact["id"]]
+    assert [item["id"] for item in alpha_tl[1:]] == [
+        a_deal["id"],
+        a_dual["id"],
+        a_contact["id"],
+    ]
     assert all(item["organization_id"] == org_a["id"] for item in alpha_tl)
     assert all(item["organization_name"] == "Alpha Logistics" for item in alpha_tl)
 
@@ -229,7 +242,9 @@ def test_organization_rolled_up_timeline_and_global_activities_filters(empty_cli
     assert stages[0]["deal_id"] == da["id"]
 
     # Filter by organization_id
-    beta_acts = empty_client.get(f"/api/activities?organization_id={org_b['id']}").json()
+    beta_acts = empty_client.get(
+        f"/api/activities?organization_id={org_b['id']}"
+    ).json()
     assert [x["id"] for x in beta_acts] == [b_act["id"]]
 
     # Filter by follow_up status

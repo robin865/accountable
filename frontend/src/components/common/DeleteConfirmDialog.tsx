@@ -14,96 +14,97 @@ interface DeleteConfirmDialogProps {
 }
 
 function plural(count: number, singular: string, pluralWord?: string): string {
-  return `${count} ${count === 1 ? singular : pluralWord ?? `${singular}s`}`;
+  return `${count} ${count === 1 ? singular : (pluralWord ?? `${singular}s`)}`;
 }
 
-export function DeleteConfirmDialog({
-  open,
+async function fetchDeleteImpactText(
+  resource: DeletableResource,
+  recordId: number,
+  recordName: string,
+): Promise<string> {
+  if (resource === "organization") {
+    const imp = await crmApi.getOrganizationDeleteImpact(recordId);
+    return `Deleting ${recordName} will also delete ${plural(
+      imp.contacts_to_delete,
+      "contact",
+    )}, ${plural(imp.deals_to_delete, "deal")}, and ${plural(
+      imp.activities_to_delete,
+      "activity",
+      "activities",
+    )}.`;
+  }
+  if (resource === "contact") {
+    const imp = await crmApi.getContactDeleteImpact(recordId);
+    return `Deleting ${recordName} will unlink ${plural(
+      imp.deals_to_unlink,
+      "deal",
+    )} (the deals will be kept), delete ${plural(
+      imp.activities_to_delete,
+      "contact-only activity",
+      "contact-only activities",
+    )}, and keep ${plural(
+      imp.activities_to_unlink,
+      "shared activity",
+      "shared activities",
+    )} on their deals.`;
+  }
+  const imp = await crmApi.getDealDeleteImpact(recordId);
+  return `Deleting ${recordName} will delete ${plural(
+    imp.activities_to_delete,
+    "deal-only activity",
+    "deal-only activities",
+  )} and keep ${plural(
+    imp.activities_to_unlink,
+    "shared activity",
+    "shared activities",
+  )} on their contacts.`;
+}
+
+interface DeleteConfirmContentProps {
+  resource: DeletableResource;
+  recordId: number;
+  recordName: string;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+}
+
+function DeleteConfirmContent({
   resource,
   recordId,
   recordName,
   onClose,
   onConfirm,
-}: DeleteConfirmDialogProps) {
+}: DeleteConfirmContentProps) {
   const [impactText, setImpactText] = useState<string>("");
-  const [loadingImpact, setLoadingImpact] = useState(false);
+  const [loadingImpact, setLoadingImpact] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open || recordId === null) return;
     let cancelled = false;
-    setLoadingImpact(true);
-    setImpactText("");
-    setError(null);
 
-    async function load() {
-      try {
-        if (resource === "organization") {
-          const imp = await crmApi.getOrganizationDeleteImpact(recordId!);
-          if (!cancelled) {
-            setImpactText(
-              `Deleting ${recordName} will also delete ${plural(
-                imp.contacts_to_delete,
-                "contact"
-              )}, ${plural(imp.deals_to_delete, "deal")}, and ${plural(
-                imp.activities_to_delete,
-                "activity",
-                "activities"
-              )}.`
-            );
-          }
-        } else if (resource === "contact") {
-          const imp = await crmApi.getContactDeleteImpact(recordId!);
-          if (!cancelled) {
-            setImpactText(
-              `Deleting ${recordName} will unlink ${plural(
-                imp.deals_to_unlink,
-                "deal"
-              )} (the deals will be kept), delete ${plural(
-                imp.activities_to_delete,
-                "contact-only activity",
-                "contact-only activities"
-              )}, and keep ${plural(
-                imp.activities_to_unlink,
-                "shared activity",
-                "shared activities"
-              )} on their deals.`
-            );
-          }
-        } else {
-          const imp = await crmApi.getDealDeleteImpact(recordId!);
-          if (!cancelled) {
-            setImpactText(
-              `Deleting ${recordName} will delete ${plural(
-                imp.activities_to_delete,
-                "deal-only activity",
-                "deal-only activities"
-              )} and keep ${plural(
-                imp.activities_to_unlink,
-                "shared activity",
-                "shared activities"
-              )} on their contacts.`
-            );
-          }
-        }
-      } catch (err) {
+    fetchDeleteImpactText(resource, recordId, recordName)
+      .then((text) => {
+        if (!cancelled) setImpactText(text);
+      })
+      .catch((err) => {
         if (!cancelled) {
           setImpactText("");
           setError(
-            err instanceof Error ? err.message : "Could not load delete impact."
+            err instanceof Error
+              ? err.message
+              : "Could not load delete impact.",
           );
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setLoadingImpact(false);
-      }
-    }
+      });
 
-    load();
     return () => {
       cancelled = true;
     };
-  }, [open, resource, recordId, recordName]);
+  }, [resource, recordId, recordName]);
 
   async function handleConfirm() {
     setSubmitting(true);
@@ -118,22 +119,17 @@ export function DeleteConfirmDialog({
     }
   }
 
-  const label =
-    resource === "organization"
-      ? "Delete organization"
-      : resource === "contact"
-        ? "Delete contact"
-        : "Delete deal";
-
   return (
-    <Modal open={open} title={label} onClose={onClose}>
+    <>
       <div className="form-grid">
         {loadingImpact ? (
           <p style={{ fontSize: 14, color: "var(--color-ink-muted)" }}>
             Checking linked records...
           </p>
         ) : (
-          <p style={{ fontSize: 14, color: "var(--color-ink)" }}>{impactText}</p>
+          <p style={{ fontSize: 14, color: "var(--color-ink)" }}>
+            {impactText}
+          </p>
         )}
         {error && <div className="field-error">{error}</div>}
       </div>
@@ -150,11 +146,44 @@ export function DeleteConfirmDialog({
           type="button"
           className="btn btn-danger"
           onClick={handleConfirm}
-          disabled={loadingImpact || submitting || Boolean(error) || !impactText}
+          disabled={
+            loadingImpact || submitting || Boolean(error) || !impactText
+          }
         >
           {submitting ? "Deleting..." : "Delete"}
         </button>
       </div>
+    </>
+  );
+}
+
+export function DeleteConfirmDialog({
+  open,
+  resource,
+  recordId,
+  recordName,
+  onClose,
+  onConfirm,
+}: DeleteConfirmDialogProps) {
+  const label =
+    resource === "organization"
+      ? "Delete organization"
+      : resource === "contact"
+        ? "Delete contact"
+        : "Delete deal";
+
+  return (
+    <Modal open={open} title={label} onClose={onClose}>
+      {open && recordId !== null && (
+        <DeleteConfirmContent
+          key={`${resource}-${recordId}`}
+          resource={resource}
+          recordId={recordId}
+          recordName={recordName}
+          onClose={onClose}
+          onConfirm={onConfirm}
+        />
+      )}
     </Modal>
   );
 }
