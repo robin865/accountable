@@ -67,7 +67,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `uv run uvicorn backend.app.main:app --host 127.0.0.1 --port ${API_PORT}`,
+      command: `uv run --frozen uvicorn backend.app.main:app --host 127.0.0.1 --port ${API_PORT}`,
       cwd: repoRoot,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       reuseExistingServer: false,

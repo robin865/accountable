@@ -35,7 +35,7 @@ const child = spawn(
     "api,web",
     "-c",
     "cyan,green",
-    `uv run uvicorn backend.app.main:app --reload --host 127.0.0.1 --port ${apiPort}`,
+    `uv run --frozen uvicorn backend.app.main:app --reload --host 127.0.0.1 --port ${apiPort}`,
     "npm --workspace frontend run dev",
   ],
   {

@@ -12,7 +12,7 @@ pre-commit:
             stage_fixed: true
           - name: backend-format
             glob: "backend/**/*.py"
-            run: uv run ruff format {staged_files}
+            run: uv run --frozen ruff format {staged_files}
             stage_fixed: true
 
     - name: lint-types-secrets
@@ -29,9 +29,9 @@ pre-commit:
             run: npm run typecheck
           - name: backend-lint
             glob: "backend/**/*.py"
-            run: uv run ruff check {staged_files}
+            run: uv run --frozen ruff check {staged_files}
           - name: backend-typecheck
             glob: "backend/**/*.py"
-            run: uv run ty check backend
+            run: uv run --frozen ty check backend
           - name: secret-scan
             run: gitleaks git --pre-commit --no-banner .

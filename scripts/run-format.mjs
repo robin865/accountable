@@ -9,7 +9,7 @@ const steps = [
   {
     name: "Backend format (ruff format)",
     cmd: "uv",
-    args: ["run", "ruff", "format", "backend"],
+    args: ["run", "--frozen", "ruff", "format", "backend"],
   },
 ];
 

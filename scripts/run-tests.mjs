@@ -61,6 +61,7 @@ export function runTestSuites({ unitOnly = false } = {}) {
       cmd: "uv",
       args: [
         "run",
+        "--frozen",
         "pytest",
         "--cov=backend/app",
         "--cov-report=term-missing",

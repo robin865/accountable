@@ -24,17 +24,17 @@ const checkSteps = [
   {
     name: "Backend format (ruff format)",
     cmd: "uv",
-    args: ["run", "ruff", "format", "--check", "backend"],
+    args: ["run", "--frozen", "ruff", "format", "--check", "backend"],
   },
   {
     name: "Backend lint (ruff check)",
     cmd: "uv",
-    args: ["run", "ruff", "check", "backend"],
+    args: ["run", "--frozen", "ruff", "check", "backend"],
   },
   {
     name: "Backend typecheck (ty)",
     cmd: "uv",
-    args: ["run", "ty", "check", "backend"],
+    args: ["run", "--frozen", "ty", "check", "backend"],
   },
   {
     name: "Secret scan - git history (gitleaks)",

@@ -8,12 +8,12 @@
   "scripts": {
     "prepare": "lefthook install",
     "dev": "node scripts/run-dev.mjs",
-    "seed": "uv run python -m backend.app.seed --reset",
+    "seed": "uv run --frozen python -m backend.app.seed --reset",
     "format": "node scripts/run-format.mjs",
     "check": "node scripts/run-check.mjs",
     "check:quick": "node scripts/run-check.mjs --quick",
     "test": "node scripts/run-tests.mjs",
-    "test:backend": "uv run pytest --cov=backend/app backend/tests",
+    "test:backend": "uv run --frozen pytest --cov=backend/app backend/tests",
     "test:frontend": "npm --workspace frontend run test",
     "test:e2e": "npx playwright test --config=e2e/playwright.config.ts"
   },
