@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "node \"$COPILOT_HOOK_DIR/block-env-edit.mjs\"",
+        "powershell": "node (Join-Path $env:COPILOT_HOOK_DIR 'block-env-edit.mjs')",
+        "matcher": "edit|create|str_replace_editor|apply_patch|bash|powershell|Edit|Write|MultiEdit|Bash",
+        "timeoutSec": 15
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "node \"$COPILOT_HOOK_DIR/stop-check.mjs\"",
+        "powershell": "node (Join-Path $env:COPILOT_HOOK_DIR 'stop-check.mjs')",
+        "timeoutSec": 180
+      }
+    ]
+  }
+}

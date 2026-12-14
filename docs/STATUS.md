@@ -80,6 +80,8 @@ Tracked from `docs/REVIEW.md` review:
 - Resolved all 26 frontend ESLint errors (`complexity`, `jsx-a11y/no-autofocus`, `react-hooks/refs`, `react-hooks/set-state-in-effect`), formatted with Prettier, and expanded Vitest user-scenario integration tests to 64 passing tests (93% line/statement, 87% branch, 94% function coverage).
 - Documented `npm run check`, `npm run check:quick`, and `npm run format` in `AGENTS.md`.
 - Added structured test-report parsing and a summary table (`scripts/summary.mjs`, `scripts/summary.test.mjs`) printed at the end of `npm run check`, `npm run check:quick`, and `npm test` showing per-section status, test counts (total/passed/failed/skipped), coverage, and duration.
+- Added `lefthook` pre-commit hook (`lefthook.yml`, installed via `npm run prepare`) that formats and re-stages staged frontend/backend files first (`Prettier`, `ruff format`), then runs lint (`ESLint`, `ruff check`), typechecks (`tsc`, `ty`), and staged secret scanning (`gitleaks`) without running tests.
+- Added Copilot CLI project hooks in `.github/hooks/quality-gates.json`: `preToolUse` (`.github/hooks/block-env-edit.mjs`) blocking edits to `.env` (and `.env.*` except `.env.example`) across file-edit and shell tools, and `agentStop` (`.github/hooks/stop-check.mjs`) running `npm run check:quick` at turn end and blocking once (`stop_hook_active` guard) with failure output so the agent can fix issues without looping forever.
 
 ## Next (post-MVP)
 

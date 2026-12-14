@@ -1,0 +1,37 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: frontend-format
+            root: frontend/
+            glob: "*.{ts,tsx,js,jsx,css,html,json,md}"
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: backend-format
+            glob: "backend/**/*.py"
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: lint-types-secrets
+      group:
+        parallel: true
+        jobs:
+          - name: frontend-lint
+            root: frontend/
+            glob: "*.{ts,tsx,js,jsx}"
+            run: npx eslint --max-warnings 0 {staged_files}
+          - name: frontend-typecheck
+            root: frontend/
+            glob: "*.{ts,tsx}"
+            run: npm run typecheck
+          - name: backend-lint
+            glob: "backend/**/*.py"
+            run: uv run ruff check {staged_files}
+          - name: backend-typecheck
+            glob: "backend/**/*.py"
+            run: uv run ty check backend
+          - name: secret-scan
+            run: gitleaks git --pre-commit --no-banner .
