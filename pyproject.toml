@@ -40,5 +40,5 @@ show_missing = true
 fail_under = 80
 
 [[tool.uv.index]]
-url = "https://artifactory.ihs.demonware.net/artifactory/api/pypi/demonware-pypi/simple"
+url = "https://pypi.org/simple"
 default = true
