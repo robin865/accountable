@@ -79,6 +79,7 @@ Tracked from `docs/REVIEW.md` review:
 - Resolved all backend `ruff` (`B008` via `Annotated[Connection, Depends(get_conn)]`, `UP017`, `PLR1730`, `I001`, `C901` in `list_activities`), `ruff format`, and `ty` (`inserted_id` helper) diagnostics; backend coverage is 92%.
 - Resolved all 26 frontend ESLint errors (`complexity`, `jsx-a11y/no-autofocus`, `react-hooks/refs`, `react-hooks/set-state-in-effect`), formatted with Prettier, and expanded Vitest user-scenario integration tests to 64 passing tests (93% line/statement, 87% branch, 94% function coverage).
 - Documented `npm run check`, `npm run check:quick`, and `npm run format` in `AGENTS.md`.
+- Added structured test-report parsing and a summary table (`scripts/summary.mjs`, `scripts/summary.test.mjs`) printed at the end of `npm run check`, `npm run check:quick`, and `npm test` showing per-section status, test counts (total/passed/failed/skipped), coverage, and duration.
 
 ## Next (post-MVP)
 

@@ -1,8 +1,11 @@
-import { spawnSync } from "node:child_process";
+import { performance } from "node:perf_hooks";
+
+import { runCommandStep, runTestSuites } from "./run-tests.mjs";
+import { formatSummaryTable } from "./summary.mjs";
 
 const quick = process.argv.includes("--quick");
 
-const steps = [
+const checkSteps = [
   {
     name: "Frontend format (Prettier)",
     cmd: "npm",
@@ -43,40 +46,30 @@ const steps = [
     cmd: "gitleaks",
     args: ["git", "--pre-commit", "--no-banner", "."],
   },
-  ...(quick
-    ? [
-        {
-          name: "Unit tests (backend + frontend)",
-          cmd: "node",
-          args: ["scripts/run-tests.mjs", "--unit-only"],
-        },
-      ]
-    : [
-        {
-          name: "All tests (npm test)",
-          cmd: "npm",
-          args: ["test"],
-        },
-      ]),
 ];
 
-const failed = [];
+const startedAt = performance.now();
+const results = [];
 
-for (const step of steps) {
-  console.log(`\n=== ${step.name} ===`);
-  const result = spawnSync(step.cmd, step.args, {
-    stdio: "inherit",
-    shell: process.platform === "win32",
+for (const step of checkSteps) {
+  const { passed, durationMs } = runCommandStep(step);
+  results.push({
+    name: step.name,
+    category: "check",
+    status: passed ? "PASS" : "FAIL",
+    counts: null,
+    coverage: null,
+    durationMs,
   });
-  if (result.error) {
-    console.error(`\nError running ${step.name}: ${result.error.message}`);
-    failed.push(step.name);
-  } else if (result.signal || result.status !== 0) {
-    console.error(`\nFailed: ${step.name} (exit code ${result.status ?? 1})`);
-    failed.push(step.name);
-  }
 }
 
+results.push(...runTestSuites({ unitOnly: quick }));
+
+const totalDurationMs = performance.now() - startedAt;
+const summaryTitle = quick ? "Quick Check Summary" : "Check Summary";
+console.log(formatSummaryTable(results, { title: summaryTitle, totalDurationMs }));
+
+const failed = results.filter((r) => r.status === "FAIL").map((r) => r.name);
 if (failed.length > 0) {
   console.error(`\nCheck failed in:\n- ${failed.join("\n- ")}`);
   process.exit(1);
