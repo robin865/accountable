@@ -4,12 +4,22 @@ export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "accountable-theme";
 
+export function readDocumentTheme(): Theme {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
 export function readStoredTheme(): Theme {
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === "dark" ? "dark" : "light";
+    if (stored === "dark" || stored === "light") {
+      return stored;
+    }
+    if (stored !== null) {
+      return "light";
+    }
+    return readDocumentTheme();
   } catch {
-    return "light";
+    return readDocumentTheme();
   }
 }
 

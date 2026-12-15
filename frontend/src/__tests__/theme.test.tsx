@@ -53,7 +53,7 @@ describe("Dark mode theme state and AppShell toggle", () => {
     renderShell();
 
     const toggle = screen.getByRole("button", { name: "Dark mode" });
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(toggle).not.toHaveAttribute("aria-pressed");
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
@@ -64,7 +64,7 @@ describe("Dark mode theme state and AppShell toggle", () => {
     renderShell();
 
     const toggle = screen.getByRole("button", { name: "Light mode" });
-    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).not.toHaveAttribute("aria-pressed");
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
@@ -74,12 +74,13 @@ describe("Dark mode theme state and AppShell toggle", () => {
 
     renderShell();
 
-    const toggle = screen.getByRole("button", { name: "Dark mode" });
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen.getByRole("button", { name: "Dark mode" }),
+    ).toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it("falls back safely to light mode and still toggles when localStorage throws", async () => {
+  it("falls back safely to light mode and keeps toggled theme across remounts when localStorage throws", async () => {
     const user = userEvent.setup();
     vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
       throw new Error("Storage blocked");
@@ -88,17 +89,23 @@ describe("Dark mode theme state and AppShell toggle", () => {
       throw new Error("Storage blocked");
     });
 
-    renderShell();
+    const firstRender = renderShell();
 
     const toggle = screen.getByRole("button", { name: "Dark mode" });
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(document.documentElement.dataset.theme).toBeUndefined();
 
     await user.click(toggle);
-    expect(screen.getByRole("button", { name: "Light mode" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Light mode" }),
+    ).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    // Simulate navigating to another page that mounts a fresh AppShell
+    firstRender.unmount();
+    renderShell();
+    expect(
+      screen.getByRole("button", { name: "Light mode" }),
+    ).toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
@@ -109,14 +116,15 @@ describe("Dark mode theme state and AppShell toggle", () => {
     await user.click(screen.getByRole("button", { name: "Dark mode" }));
 
     const lightToggle = screen.getByRole("button", { name: "Light mode" });
-    expect(lightToggle).toHaveAttribute("aria-pressed", "true");
+    expect(lightToggle).toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
 
     await user.click(lightToggle);
 
-    const darkToggle = screen.getByRole("button", { name: "Dark mode" });
-    expect(darkToggle).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen.getByRole("button", { name: "Dark mode" }),
+    ).toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
   });

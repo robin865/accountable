@@ -4,12 +4,12 @@
 
 ### Frontend styles and tokens
 - `frontend/src/styles/tokens.css` — Add the `[data-theme="dark"]` token block alongside `:root`, set `color-scheme: light` / `color-scheme: dark`, and define all semantic tokens in one place (page, surface, soft surface, elevated surface, tray and drag-over tray, neutral activity badges, hover tint, checkbox ring, chart grid/zero-bar, modal backdrop/shadows, fixed Midnight rail/emphasis and on-brand ink tokens, and lightened dark-mode text accents). Light-mode `:root` values stay unchanged.
-- `frontend/src/styles/global.css` — Replace all remaining hardcoded hex/rgba values and decouple Midnight-only uses (`.command-rail`, `.bento-tile.emphasis`, `.rail-link.active`, `.btn-primary`, `.pill-primary`, `.pill-marigold`, `.done-btn.checked`, `.error-banner button`) from `--color-ink` so they stay readable in dark mode while keeping light mode pixel-identical; add styles for the theme toggle button in the left command rail footer.
+- `frontend/src/styles/global.css` — Replace all remaining hardcoded hex/rgba values, decouple Midnight-only uses (`.command-rail`, `.bento-tile.emphasis`, `.rail-link.active`, `.btn-primary`, `.pill-primary`, `.pill-marigold`, `.done-btn.checked`, `.error-banner button`) from `--color-ink` so they stay readable in dark mode while keeping light mode pixel-identical, remove dead `.won-summary-chip` rules, and add styles for the theme toggle button in the left command rail footer.
 
 ### Theme initialization, state, and shell toggle
 - `frontend/index.html` — Add a small inline `<script>` in `<head>` that reads `localStorage` (`accountable-theme`) inside `try/catch` and sets `data-theme="dark"` on `<html>` before first paint when dark mode is saved, preventing a light-mode flash on reload without consulting `prefers-color-scheme`.
 - `frontend/src/hooks/useTheme.ts` *(new)* — Theme preference helpers and React hook (`light` default, `localStorage` persistence under `accountable-theme`, DOM `data-theme` synchronization, safe fallback when storage is unavailable or holds invalid values).
-- `frontend/src/components/layout/AppShell.tsx` — Render the accessible theme toggle button (`Moon` / `Sun` Lucide icon, `Dark mode` / `Light mode` label, `aria-pressed`) in the left command rail footer above the workspace/date card so it appears on every page across all six sections while leaving the top header bar unchanged.
+- `frontend/src/components/layout/AppShell.tsx` — Render the accessible theme toggle button (`Moon` / `Sun` Lucide icon, `Dark mode` / `Light mode` action label) in the left command rail footer above the workspace/date card so it appears on every page across all six sections while leaving the top header bar unchanged.
 
 ### Theme-aware charts and inline color references
 - `frontend/src/components/dashboard/WonChartsRow.tsx` — Replace all hardcoded hex/rgba chart colors (gridlines, axis ticks, zero-value bar stubs, line/bar fills, dot fills, peak label, tooltip container and text styles) with CSS custom properties from `tokens.css`.
@@ -17,6 +17,7 @@
 - `frontend/src/pages/DealsPage.tsx` and `frontend/src/components/pipeline/DealCard.tsx` — Switch overdue close-date inline text styling from `--color-alert` to `--color-alert-text` (identical `#EF476F` in light mode, high-contrast `#FF7A9A` in dark mode).
 
 ### Tests, documentation, and visual artifacts
+- `frontend/src/__tests__/setup.ts` — Provide an in-memory `localStorage` fallback for Vitest environments where jsdom's storage shim is missing `getItem`/`setItem`.
 - `frontend/src/__tests__/theme.test.tsx` *(new)* — Unit and component tests for `useTheme` and the `AppShell` toggle.
 - `e2e/tests/dark-mode.spec.ts` *(new)* — End-to-end Playwright test covering default light mode, toggling dark mode across sections, computed dark tokens, reload persistence without flash, and toggling back to light mode.
 - `docs/changes/dark-mode/dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png` *(new)* — Required light and dark screenshots of the Dashboard and Pipeline screens.
@@ -66,7 +67,7 @@ No backend files change and no new dependencies are added.
 - Defaults to light mode on initial load when `localStorage` is empty, even if `window.matchMedia("(prefers-color-scheme: dark)")` matches.
 - Restores dark mode immediately when `localStorage` contains `accountable-theme = "dark"` and applies `data-theme="dark"` to `document.documentElement`.
 - Falls back safely to light mode when `localStorage` holds an unrecognized value or throws on access.
-- Clicking the left command rail footer toggle in `AppShell` switches between light and dark modes, updates button label and `aria-pressed`, updates `document.documentElement.dataset.theme`, and writes the new value to `localStorage`.
+- Clicking the left command rail footer toggle in `AppShell` switches between light and dark modes, updates button label (`Dark mode` / `Light mode`), updates `document.documentElement.dataset.theme`, and writes the new value to `localStorage`.
 - Existing unit tests (`shellAndShortcuts.test.tsx`, `dashboard.test.tsx`, `forms.test.tsx`, `deleteDialog.test.tsx`, `listPages.test.tsx`, `detailAndPipelinePages.test.tsx`, `format.test.ts`, `apiAndCommon.test.tsx`) continue to pass with `>= 80%` frontend coverage.
 
 ### End-to-end browser tests (`Playwright` — `e2e/tests/dark-mode.spec.ts`)

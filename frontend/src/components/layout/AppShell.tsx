@@ -94,12 +94,7 @@ export function AppShell({
         </div>
 
         <div className="rail-footer">
-          <button
-            type="button"
-            className="theme-toggle"
-            aria-pressed={isDark}
-            onClick={toggleTheme}
-          >
+          <button type="button" className="theme-toggle" onClick={toggleTheme}>
             {isDark ? (
               <>
                 <Sun size={16} aria-hidden="true" />

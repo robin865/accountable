@@ -393,33 +393,42 @@ All UI surfaces, text, badges, charts, dialogs, banners, inputs, and shadows con
 | Token | Light (`:root`) | Dark (`[data-theme="dark"]`) | On-color text | Usage |
 | --- | --- | --- | --- | --- |
 | `--color-page` | `#F0F4F5` | `#04232E` | `--color-ink` | Application page background |
-| `--color-surface` | `#FFFFFF` | `#000000` | `--color-ink` | Panels, cards, tables, modals, inputs, dropdowns |
-| `--color-surface-soft` | `#F5F8F9` | `#0C1C23` | `--color-ink` | Nested input fills, subtle controls, table hover/header tints |
+| `--color-surface` | `#FFFFFF` | `#000000` | `--color-ink` | Panels, cards, tables, inputs |
+| `--color-surface-soft` | `#F5F8F9` | `#0C1C23` | `--color-ink` | Nested input fills, subtle controls, table row fills |
+| `--color-surface-elevated` | `#FFFFFF` | `#081419` | `--color-ink` | Floating overlays (modals, search dropdown, chart tooltips, dragged card) so overlays stay distinct above `#000000` panels without borders |
+| `--color-row-hover` | `#EDF3F5` | `#132A35` | `--color-ink` | Data-table row hover fill |
 | `--color-tray` | `#E6EEF0` | `#092E3B` | `--color-ink` | Pipeline column trays and recessed containers |
+| `--color-tray-over` | `#DCE8EC` | `#113F4F` | `--color-ink` | Pipeline column tray highlight during drag-over |
+| `--color-tray-empty` | `rgba(255, 255, 255, 0.45)` | `rgba(0, 0, 0, 0.35)` | `--color-ink-subtle` | Empty pipeline column drop-zone cue |
 | `--color-ink` | `#073B4C` | `#CDD8DB` | — | Primary ink (Midnight on light, Sea Mist on dark) |
 | `--color-ink-muted` | `#4A6B76` | `#91ACB5` | — | Secondary labels, captions, table headings |
 | `--color-ink-subtle` | `#6E8B94` | `#7F9CA6` | — | Subtle metadata, axis ticks, placeholders |
-| `--color-rail` | `#073B4C` | `#073B4C` | `#CDD8DB` | Left command rail and Dashboard "Expected open revenue" emphasis KPI tile (stays Midnight in both modes) |
+| `--color-rail` | `#073B4C` | `#073B4C` | `--color-ink-dark-bg` | Left command rail and Dashboard "Expected open revenue" emphasis KPI tile (stays Midnight in both modes) |
+| `--color-rail-hover` | `rgba(255, 255, 255, 0.08)` | `rgba(255, 255, 255, 0.08)` | `--color-on-dark` | Left command rail link and theme toggle hover tint |
+| `--color-rail-card` | `rgba(255, 255, 255, 0.06)` | `rgba(255, 255, 255, 0.06)` | `--color-ink-dark-bg` | Left command rail footer cards (theme toggle and workspace/date card) |
 | `--color-ink-dark-bg` | `#CDD8DB` | `#CDD8DB` | — | Sea Mist ink on Midnight surfaces (`--color-rail`) |
-| `--color-primary` | `#06D6A0` | `#06D6A0` | `#073B4C` | Primary action buttons, active states, 1st chart/stage series (Sea Green) |
+| `--color-on-brand` | `#073B4C` | `#073B4C` | — | Fixed Midnight ink on bright brand fills (`--color-primary`, `--color-secondary`, `--color-tertiary`, and API error banner `Retry` button) |
+| `--color-on-dark` | `#FFFFFF` | `#FFFFFF` | — | Fixed white ink on dark/brand fills (`--color-rail` headings, `--color-info`, `--color-stage-won`, `--color-alert`) |
+| `--color-primary` | `#06D6A0` | `#06D6A0` | `--color-on-brand` | Primary action buttons, active states, 1st chart/stage series (Sea Green) |
 | `--color-primary-text` | `#048A67` | `#4FEBC2` | — | Readable Sea Green for small text, expected revenue figures, chart peak labels |
-| `--color-secondary` | `#FFC145` | `#FFC145` | `#073B4C` | 2nd chart/stage series, due-today badges, duplicate warnings (Marigold) |
+| `--color-stage-won` | `#048A67` | `#048A67` | `--color-on-dark` | Fixed Deep Sea Green fill for the `Won` pipeline stage badge and funnel bar |
+| `--color-secondary` | `#FFC145` | `#FFC145` | `--color-on-brand` | 2nd chart/stage series, due-today badges (Marigold) |
 | `--color-secondary-text` | `#9A6B00` | `#FFD57A` | — | Readable Marigold for small text and warning copy |
 | `--color-secondary-tint` | `#FFF3D1` | `#2E2308` | `--color-secondary-text` | Duplicate warning banners and customized probability pills |
-| `--color-tertiary` | `#F78C6B` | `#F78C6B` | `#073B4C` | 3rd chart/stage series (Coral) |
+| `--color-tertiary` | `#F78C6B` | `#F78C6B` | `--color-on-brand` | 3rd chart/stage series (Coral) |
 | `--color-tertiary-text` | `#B84A27` | `#FFA98F` | — | Readable Coral for small text |
-| `--color-info` | `#118AB2` | `#118AB2` | `#FFFFFF` | Informational badges, 4th chart/stage series (Cerulean) |
+| `--color-info` | `#118AB2` | `#118AB2` | `--color-on-dark` | Informational badges, 4th chart/stage series (Cerulean) |
 | `--color-info-text` | `#118AB2` | `#4CC3E8` | — | Active links and informational text |
-| `--color-alert` | `#EF476F` | `#EF476F` | `#FFFFFF` | Overdue badges, destructive confirmations, Lost stage, 5th series (Raspberry) |
-| `--color-alert-text` | `#EF476F` | `#FF7A9A` | — | Inline validation errors and overdue date text |
-| `--color-alert-tint` | `#FDF0F3` | `#33101A` | `--color-alert-text` | API and form error banners |
+| `--color-alert` | `#EF476F` | `#EF476F` | `--color-on-dark` | Overdue badges, destructive confirmations, API error banners, Lost stage, 5th series (Raspberry) |
+| `--color-alert-text` | `#EF476F` | `#FF7A9A` | — | Inline form/search validation errors and overdue date text |
 | `--color-badge-note-bg` | `#E4ECEE` | `#122B35` | `--color-ink` | `Note` activity badge fill |
 | `--color-badge-stage-bg` | `#EDF2F4` | `#0E242C` | `--color-ink-muted` | `Stage change` activity badge fill |
+| `--color-checkbox-ring` | `#B3C5CC` | `#3C6270` | — | Unchecked inline follow-up completion checkbox border ring |
 | `--color-chart-grid` | `#E6EEF0` | `#163A47` | — | Horizontal chart gridlines |
 | `--color-chart-bar-zero` | `#D7E2E5` | `#163A47` | — | Zero-value bar stubs on monthly deals chart |
 | `--color-backdrop` | `rgba(7, 59, 76, 0.36)` | `rgba(2, 14, 19, 0.72)` | — | Modal and confirmation dialog backdrop scrim |
-| `--color-surface-elevated` | `#FFFFFF` | `#081419` | `--color-ink` | Floating overlays (search dropdown, chart tooltips, dragged card) so overlays stay distinct above `#000000` panels without borders |
-| `--shadow-overlay` | `0 10px 28px rgba(7, 59, 76, 0.14)` | `0 12px 32px rgba(0, 0, 0, 0.65)` | — | Elevation for dropdowns, modals, tooltips, and dragged cards |
+| `--shadow-overlay` | `0 10px 28px rgba(7, 59, 76, 0.14)` | `0 12px 32px rgba(0, 0, 0, 0.65)` | — | Elevation for search dropdown, chart tooltips, and dragged cards |
+| `--shadow-modal` | `0 18px 44px rgba(7, 59, 76, 0.18)` | `0 18px 48px rgba(0, 0, 0, 0.75)` | — | Elevation for modal and delete confirmation dialogs |
 
 ### 5.3 Brand Series and Stage Mapping
 
@@ -444,7 +453,7 @@ When multiple categories sit side by side, follow the brand order: **Sea Green -
 
 ### 5.4 Surfaces and Visual Rules
 
-- **Rounded panels with no outline**: Cards, modals, tables, and pipeline column cards use `--color-surface` backgrounds (`#FFFFFF` on `#F0F4F5` in light mode; `#000000` on `#04232E` in dark mode) with `12px`–`16px` border radius and **no outer border**. Use token-driven elevation (`--shadow-overlay`, `--color-surface-elevated`, and `--color-backdrop`) only where separation helps (e.g., dropdowns, modals, chart tooltips, dragged cards).
+- **Rounded panels with no outline**: Cards, modals, tables, and pipeline column cards use `--color-surface` backgrounds (`#FFFFFF` on `#F0F4F5` in light mode; `#000000` on `#04232E` in dark mode) with `12px`–`16px` border radius and **no outer border**. Use token-driven elevation (`--shadow-overlay`, `--shadow-modal`, `--color-surface-elevated`, and `--color-backdrop`) only where separation helps (e.g., dropdowns, modals, chart tooltips, dragged cards).
 - **No single-edge borders**: Never place accent borders on one edge of a card (no left-edge color strips on KPI cards or pipeline cards) and no single-line hairline border across the top of the page.
 - **No gradient overuse**: Use clean flat solid colors across surfaces, charts, badges, and buttons.
 - **Copy and tone**: Plain business English, short labels, no jargon, no exclamation marks. Every monetary figure displays its currency symbol (`$0`, `$48,500`, `$1,240,000`).
@@ -468,12 +477,12 @@ Visual layout and surface hierarchy follow **Mockup 4** (`docs/mockups/04-comman
 - **Midnight left command rail** (`212px` fixed width, full-height Midnight `#073B4C` rail with Sea Mist `#CDD8DB` ink in both light and dark modes, no edge borders):
   - Brand mark (Sea Green `#06D6A0` square dot + `Accountable` in Instrument Sans bold white + quiet Instrument Serif italic subtitle such as `Daily sales desk`).
   - Six navigation items with icons: `Dashboard`, `Organizations`, `Contacts`, `Deals`, `Pipeline`, `Activities`. Active item uses a rounded Sea Green `#06D6A0` pill with Midnight `#073B4C` text; hover uses subtle white tint.
-  - Footer area at the bottom of the rail containing the **theme toggle button** (visible on every page across every section, with a Lucide `Moon` / `Sun` icon and plain label such as `Dark mode` / `Light mode`, accessible `aria-pressed` state, switching modes immediately and persisting to `localStorage`) alongside the compact workspace/date footer card.
+  - Footer area at the bottom of the rail containing the **theme toggle button** (visible on every page across every section, with a Lucide `Moon` / `Sun` icon and plain action label `Dark mode` / `Light mode`, switching modes immediately and persisting to `localStorage`) alongside the compact workspace/date footer card.
 - **Page header bar** (sits directly on the `--color-page` canvas, no top or bottom hairline border; unchanged in light mode):
   - Current section heading and quiet Instrument Serif italic subtitle on the left.
   - **Global search input** and primary action button(s) on the right (rounded `--color-surface` input, placeholder `Search orgs, contacts, deals`, shortcut hint `/` or `Ctrl K` / `Cmd K`).
   - Typing queries `GET /api/search?q=...` (debounced ~150ms with stale-response cancellation) and opens a rounded `--color-surface-elevated` dropdown with grouped results under `Organizations`, `Contacts`, and `Deals`. Clicking a result (or pressing Arrow keys + Enter) navigates straight to its detail page (`/organizations/:id`, `/contacts/:id`, `/deals/:id`). Shows `No matching records` when empty, or an error alert (`role="alert"`) if the search request fails.
-- **Global API error banner**: If a request fails because the backend is unreachable or returns an error, display a clear theme-aware Raspberry alert banner (`--color-alert-tint`, `--color-alert`, `--color-alert-text`) with a `Retry` button rather than failing silently.
+- **Global API error banner**: If a request fails because the backend is unreachable or returns an error, display a clear Raspberry alert banner (`--color-alert` background with `--color-on-dark` text and a `--color-on-dark` / `--color-on-brand` `Retry` button) rather than failing silently.
 
 ### 6.2 Dashboard (`/`)
 

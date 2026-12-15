@@ -51,7 +51,6 @@ test.describe("Dark mode toggle and persistence", () => {
           .locator(".command-rail .rail-footer")
           .getByRole("button", { name: "Dark mode" });
         await expect(railToggle).toBeVisible();
-        await expect(railToggle).toHaveAttribute("aria-pressed", "false");
       }
 
       // 3. Switch to dark mode on Dashboard and verify computed tokens, charts, and dialogs
@@ -65,7 +64,6 @@ test.describe("Dark mode toggle and persistence", () => {
         .locator(".command-rail .rail-footer")
         .getByRole("button", { name: "Light mode" });
       await expect(lightModeToggle).toBeVisible();
-      await expect(lightModeToggle).toHaveAttribute("aria-pressed", "true");
 
       await expect(page.locator(".recharts-wrapper")).toHaveCount(2);
       await expect(
@@ -121,9 +119,31 @@ test.describe("Dark mode toggle and persistence", () => {
       ).toBeVisible();
       await page.getByRole("button", { name: "Cancel" }).click();
 
-      // 4. Reload on Dashboard and Pipeline: dark mode persists immediately
+      // 4. Reload on Dashboard and Pipeline: inline pre-paint script applies dark mode before React mounts
       await page.goto("/");
-      await page.reload();
+      let releaseMain!: () => void;
+      const mainReleased = new Promise<void>((resolve) => {
+        releaseMain = resolve;
+      });
+      await page.route("**/src/main.tsx*", async (route) => {
+        await mainReleased;
+        await route.continue();
+      });
+
+      const reloadPromise = page.reload({ waitUntil: "commit" });
+      try {
+        await page.waitForSelector("#root", { state: "attached" });
+        const prePaint = await page.evaluate(() => ({
+          theme: document.documentElement.dataset.theme ?? null,
+          rootChildren: document.getElementById("root")?.childElementCount ?? -1,
+        }));
+        expect(prePaint).toEqual({ theme: "dark", rootChildren: 0 });
+      } finally {
+        releaseMain();
+      }
+      await reloadPromise;
+      await page.unroute("**/src/main.tsx*");
+
       await expect(
         page.getByRole("heading", { name: "Dashboard" }),
       ).toBeVisible();
@@ -131,7 +151,7 @@ test.describe("Dark mode toggle and persistence", () => {
         page
           .locator(".command-rail .rail-footer")
           .getByRole("button", { name: "Light mode" }),
-      ).toHaveAttribute("aria-pressed", "true");
+      ).toBeVisible();
 
       const afterReloadDash = await page.evaluate(() => ({
         theme: document.documentElement.dataset.theme ?? null,
@@ -176,7 +196,7 @@ test.describe("Dark mode toggle and persistence", () => {
         page
           .locator(".command-rail .rail-footer")
           .getByRole("button", { name: "Dark mode" }),
-      ).toHaveAttribute("aria-pressed", "false");
+      ).toBeVisible();
 
       await page.reload();
       await expect(
