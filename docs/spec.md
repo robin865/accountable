@@ -44,12 +44,16 @@ Accountable is a business management system: a sales CRM built to grow into a fu
 
 ```text
 accountable/
-├── package.json              # Root scripts (dev, test, seed) and npm workspace config
+├── package.json              # Root scripts (dev, test, seed, check, check:quick, format) and npm workspace config
 ├── pyproject.toml            # Python 3.12 dependencies managed by uv
 ├── uv.lock
 ├── scripts/
 │   ├── run-dev.mjs           # Validates API_PORT and launches API + Vite via concurrently
-│   └── run-tests.mjs         # Runs pytest, Vitest, and Playwright sequentially
+│   ├── run-tests.mjs         # Runs pytest, Vitest, and Playwright sequentially
+│   ├── run-check.mjs         # Runs formatting, lint, typecheck, gitleaks, and test gates
+│   ├── run-format.mjs        # Auto-formats frontend (Prettier) and backend (ruff)
+│   ├── summary.mjs           # Parses test reports and prints the check/test summary table
+│   └── *.test.mjs            # Node unit tests for summary and hook scripts
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI app, startup DB init + auto-seed, exception handlers, routers
@@ -85,8 +89,10 @@ accountable/
 └── docs/
     ├── spec.md               # Authoritative specification of the current product
     ├── TECH_STACK.md         # Technology stack and conventions
+    ├── STANDARDS.md          # Coding and testing guidelines
     ├── STATUS.md             # How to run the app and completed work
     ├── REVIEW.md             # Pre-merge review policy
+    ├── IMPROVE.md            # Deploy-stage harness improvement checklist
     ├── mockups/              # Reference HTML/PNG UI mockups
     └── changes/
         └── <branch>/         # Per-change intent.md and plan.md (read only for the active change)

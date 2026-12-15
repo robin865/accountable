@@ -91,6 +91,7 @@ Tracked from `docs/REVIEW.md` review:
 - Added synchronous pre-paint dark-mode initialization in `frontend/index.html`, safe `localStorage` persistence (`accountable-theme`) in `frontend/src/hooks/useTheme.ts` (defaulting to light mode and ignoring `prefers-color-scheme`), and the accessible `Dark mode` / `Light mode` toggle button in the left command rail footer in `frontend/src/components/layout/AppShell.tsx`.
 - Added Vitest unit tests (`frontend/src/__tests__/theme.test.tsx`), Playwright E2E dark-mode tests (`e2e/tests/dark-mode.spec.ts`, including pre-paint reload verification before React mounts), and light/dark Dashboard and Pipeline walkthrough screenshots in `docs/changes/dark-mode/`.
 - Addressed `docs/REVIEW.md` findings: preserved in-session theme across route remounts when `localStorage` throws, removed conflicting `aria-pressed` from the dynamic-label theme toggle button, removed unused `--color-alert-tint`, and synced all token and plan documentation in `docs/spec.md` and `docs/changes/dark-mode/plan.md`.
+- Ran `docs/IMPROVE.md` at Deploy: captured recurring spec/plan drift, route-remount error-path, and test-mechanism-proof lessons in `AGENTS.md` and `docs/REVIEW.md`, refreshed out-of-date repo/command listings in `docs/spec.md` and `docs/TECH_STACK.md`, and tightened `docs/IMPROVE.md`.
 
 ## Next (post-MVP)
 

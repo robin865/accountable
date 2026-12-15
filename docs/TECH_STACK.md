@@ -14,6 +14,8 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run dev` starts the backend and the frontend together
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
+- `npm run check` runs formatting, lint, typechecks, secret scanning, and all tests (with `npm run check:quick` skipping Playwright E2E)
+- `npm run format` auto-formats frontend and backend files
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

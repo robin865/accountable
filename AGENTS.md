@@ -19,4 +19,9 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - Run `npm run format` to auto-format both frontend (Prettier) and backend (`ruff format`).
 - Run `npm test` to execute all backend unit tests (`pytest` with >=80% coverage), frontend unit tests (`Vitest` with >=80% coverage), and browser end-to-end tests (`Playwright`). It runs against isolated temporary databases (leaving local user data untouched) and exits non-zero if any suite fails.
 
+## Before Review
+
+- Sync `docs/spec.md` and the current `docs/changes/<branch name>/plan.md` against the actual diff: remove unused tokens or dead code you added, and document every new token, file, endpoint, or behavior.
+- Every route mounts its own `<AppShell>`; verify cross-page state and error/fallback paths survive route navigation and component remounts (including when `localStorage` or API calls fail).
+
 Update `docs/STATUS.md` when you finish a piece of work
