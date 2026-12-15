@@ -5,8 +5,11 @@ import {
   Clock,
   DollarSign,
   LayoutDashboard,
+  Moon,
+  Sun,
   Users,
 } from "lucide-react";
+import { useTheme } from "../../hooks/useTheme";
 import { GlobalSearch } from "./GlobalSearch";
 
 function PipelineColumnsIcon({ size = 17 }: { size?: number }) {
@@ -53,6 +56,8 @@ export function AppShell({
   onRetry,
   children,
 }: AppShellProps) {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
   const formattedToday = new Date().toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -88,9 +93,30 @@ export function AppShell({
           </nav>
         </div>
 
-        <div className="rail-meta">
-          <strong>Offline SQLite</strong>
-          {formattedToday}
+        <div className="rail-footer">
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-pressed={isDark}
+            onClick={toggleTheme}
+          >
+            {isDark ? (
+              <>
+                <Sun size={16} aria-hidden="true" />
+                Light mode
+              </>
+            ) : (
+              <>
+                <Moon size={16} aria-hidden="true" />
+                Dark mode
+              </>
+            )}
+          </button>
+
+          <div className="rail-meta">
+            <strong>Offline SQLite</strong>
+            {formattedToday}
+          </div>
         </div>
       </aside>
 

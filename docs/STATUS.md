@@ -85,6 +85,12 @@ Tracked from `docs/REVIEW.md` review:
 - Added GitHub Actions CI workflow in `.github/workflows/ci.yml` (`check` job on every push to any branch): installs `gitleaks` (`v8.30.1`) and scans full git history first, sets up Node 26 and `astral-sh/setup-uv@v10.4.2` (latest `uv`), runs `npm run check` using the runner's pre-installed Google Chrome, and uploads `playwright-report/` on failure (with HTML report output enabled in `e2e/playwright.config.ts`).
 - Added `docs/IMPROVE.md` and linked it in `AGENTS.md` to run at Deploy after review fixes and before merging.
 
+## Dark mode (`dark-mode`)
+
+- Consolidated all light (`:root`) and dark (`[data-theme="dark"]`) color, surface, elevation, chart, badge, and `color-scheme` tokens in `frontend/src/styles/tokens.css`, removed hardcoded hex/rgba colors across `global.css`, `WonChartsRow.tsx`, and `format.ts`, and decoupled Midnight rail/emphasis and on-brand ink tokens (`--color-rail`, `--color-on-brand`, `--color-stage-won`) from `--color-ink`.
+- Added synchronous pre-paint dark-mode initialization in `frontend/index.html`, safe `localStorage` persistence (`accountable-theme`) in `frontend/src/hooks/useTheme.ts` (defaulting to light mode and ignoring `prefers-color-scheme`), and the accessible `Dark mode` / `Light mode` toggle button in the left command rail footer in `frontend/src/components/layout/AppShell.tsx`.
+- Added Vitest unit tests (`frontend/src/__tests__/theme.test.tsx`), Playwright E2E dark-mode tests (`e2e/tests/dark-mode.spec.ts`), and light/dark Dashboard and Pipeline walkthrough screenshots in `docs/changes/dark-mode/`.
+
 ## Next (post-MVP)
 
 - User authentication, multi-user sharing, and Postgres migration via Supabase, followed by cloud deployment on Render.

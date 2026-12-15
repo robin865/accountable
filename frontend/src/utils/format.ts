@@ -26,12 +26,12 @@ export const STAGE_DEFAULT_PROBABILITY: Record<DealStage, number> = {
 };
 
 export const STAGE_COLORS: Record<DealStage, { bg: string; text: string }> = {
-  New: { bg: "#06D6A0", text: "#073B4C" },
-  Qualified: { bg: "#FFC145", text: "#073B4C" },
-  Proposal: { bg: "#F78C6B", text: "#073B4C" },
-  Negotiation: { bg: "#118AB2", text: "#FFFFFF" },
-  Won: { bg: "#048A67", text: "#FFFFFF" },
-  Lost: { bg: "#EF476F", text: "#FFFFFF" },
+  New: { bg: "var(--color-primary)", text: "var(--color-on-brand)" },
+  Qualified: { bg: "var(--color-secondary)", text: "var(--color-on-brand)" },
+  Proposal: { bg: "var(--color-tertiary)", text: "var(--color-on-brand)" },
+  Negotiation: { bg: "var(--color-info)", text: "var(--color-on-dark)" },
+  Won: { bg: "var(--color-stage-won)", text: "var(--color-on-dark)" },
+  Lost: { bg: "var(--color-alert)", text: "var(--color-on-dark)" },
 };
 
 const usdFormatter = new Intl.NumberFormat("en-US", {

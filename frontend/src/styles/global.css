@@ -14,7 +14,7 @@ body {
 }
 
 a {
-  color: var(--color-info);
+  color: var(--color-info-text);
   text-decoration: none;
 }
 
@@ -52,8 +52,8 @@ textarea:focus-visible {
 }
 
 .command-rail {
-  background: var(--color-ink);
-  color: var(--color-sea-mist);
+  background: var(--color-rail);
+  color: var(--color-ink-dark-bg);
   padding: 24px 14px 20px;
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@ textarea:focus-visible {
   gap: 9px;
   font-size: 18px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-on-dark);
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -92,7 +92,7 @@ textarea:focus-visible {
   font-family: var(--font-serif);
   font-style: italic;
   font-size: 15px;
-  color: var(--color-sea-mist);
+  color: var(--color-ink-dark-bg);
   margin-top: 4px;
   opacity: 0.85;
 }
@@ -110,7 +110,7 @@ textarea:focus-visible {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   text-decoration: none;
-  color: var(--color-sea-mist);
+  color: var(--color-ink-dark-bg);
   font-size: 14px;
   font-weight: 500;
   transition:
@@ -119,28 +119,58 @@ textarea:focus-visible {
 }
 
 .rail-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: var(--color-rail-hover);
+  color: var(--color-on-dark);
   text-decoration: none;
 }
 
 .rail-link.active {
   background: var(--color-primary);
-  color: var(--color-ink);
+  color: var(--color-on-brand);
   font-weight: 600;
 }
 
+.rail-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.theme-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-rail-card);
+  color: var(--color-ink-dark-bg);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--color-rail-hover);
+  color: var(--color-on-dark);
+}
+
 .rail-meta {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--color-rail-card);
   border-radius: var(--radius-md);
   padding: 12px;
   font-size: 12px;
-  color: var(--color-sea-mist);
+  color: var(--color-ink-dark-bg);
 }
 
 .rail-meta strong {
   display: block;
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-size: 12.5px;
   margin-bottom: 2px;
 }
@@ -233,10 +263,10 @@ textarea:focus-visible {
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
   border-radius: var(--radius-lg);
   padding: 10px;
-  box-shadow: 0 10px 28px rgba(7, 59, 76, 0.14);
+  box-shadow: var(--shadow-overlay);
   z-index: 40;
   max-height: 400px;
   overflow-y: auto;
@@ -313,7 +343,7 @@ textarea:focus-visible {
 
 .btn-primary {
   background: var(--color-primary);
-  color: var(--color-ink);
+  color: var(--color-on-brand);
 }
 
 .btn-secondary {
@@ -328,7 +358,7 @@ textarea:focus-visible {
 
 .btn-danger {
   background: var(--color-alert);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .btn-sm {
@@ -355,7 +385,7 @@ textarea:focus-visible {
 
 .icon-btn.danger:hover {
   background: var(--color-alert);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 /* Panels (rounded, borderless, no single-edge borders) */
@@ -398,31 +428,31 @@ textarea:focus-visible {
 
 .pill-alert {
   background: var(--color-alert);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .pill-marigold {
   background: var(--color-secondary);
-  color: var(--color-ink);
+  color: var(--color-on-brand);
 }
 
 .pill-primary {
   background: var(--color-primary);
-  color: var(--color-ink);
+  color: var(--color-on-brand);
 }
 
 .pill-info {
   background: var(--color-info);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .pill-neutral {
-  background: var(--color-tray);
+  background: var(--color-badge-note-bg);
   color: var(--color-ink);
 }
 
 .pill-system {
-  background: var(--color-page);
+  background: var(--color-badge-stage-bg);
   color: var(--color-ink-muted);
   font-weight: 500;
 }
@@ -430,7 +460,7 @@ textarea:focus-visible {
 /* Error & Warning Banners */
 .error-banner {
   background: var(--color-alert);
-  color: #ffffff;
+  color: var(--color-on-dark);
   border-radius: var(--radius-lg);
   padding: 12px 18px;
   display: flex;
@@ -442,8 +472,8 @@ textarea:focus-visible {
 }
 
 .error-banner button {
-  background: #ffffff;
-  color: var(--color-ink);
+  background: var(--color-on-dark);
+  color: var(--color-on-brand);
   border: none;
   border-radius: var(--radius-sm);
   padding: 6px 12px;
@@ -583,7 +613,7 @@ textarea:focus-visible {
 }
 
 .data-table tbody tr:hover {
-  background: #edf3f5;
+  background: var(--color-row-hover);
 }
 
 .data-table td {
@@ -627,7 +657,7 @@ textarea:focus-visible {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(7, 59, 76, 0.36);
+  background: var(--color-backdrop);
   display: grid;
   place-items: center;
   z-index: 60;
@@ -635,12 +665,12 @@ textarea:focus-visible {
 }
 
 .modal-card {
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
   border-radius: var(--radius-xl);
   width: 100%;
   max-width: 520px;
   padding: 24px 26px;
-  box-shadow: 0 18px 44px rgba(7, 59, 76, 0.18);
+  box-shadow: var(--shadow-modal);
   max-height: 90vh;
   overflow-y: auto;
 }
@@ -697,7 +727,7 @@ textarea:focus-visible {
 .field select:focus,
 .field textarea:focus {
   box-shadow: 0 0 0 2px var(--color-primary);
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .field textarea {
@@ -707,7 +737,7 @@ textarea:focus-visible {
 
 .field-error {
   font-size: 12px;
-  color: var(--color-alert);
+  color: var(--color-alert-text);
   font-weight: 500;
 }
 
@@ -813,13 +843,13 @@ textarea:focus-visible {
 }
 
 .bento-tile.emphasis {
-  background: var(--color-ink);
-  color: #ffffff;
+  background: var(--color-rail);
+  color: var(--color-on-dark);
 }
 
 .bento-tile.emphasis .bento-label,
 .bento-tile.emphasis .bento-foot {
-  color: var(--color-sea-mist);
+  color: var(--color-ink-dark-bg);
 }
 
 .bento-tile.emphasis .bento-num {
@@ -866,7 +896,7 @@ textarea:focus-visible {
   border-radius: 6px;
   border: none;
   background: var(--color-surface);
-  box-shadow: inset 0 0 0 1.5px #b3c5cc;
+  box-shadow: inset 0 0 0 1.5px var(--color-checkbox-ring);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -875,6 +905,7 @@ textarea:focus-visible {
 
 .done-btn.checked {
   background: var(--color-primary);
+  color: var(--color-on-brand);
   box-shadow: none;
 }
 
@@ -1017,7 +1048,7 @@ textarea:focus-visible {
 }
 
 .pipeline-column.over {
-  background: #dce8ec;
+  background: var(--color-tray-over);
 }
 
 .col-top {
@@ -1100,7 +1131,8 @@ textarea:focus-visible {
 }
 
 .deal-card.overlay {
-  box-shadow: 0 12px 26px rgba(7, 59, 76, 0.18);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-overlay);
   cursor: grabbing;
 }
 
@@ -1161,27 +1193,7 @@ textarea:focus-visible {
   font-size: 12px;
   color: var(--color-ink-subtle);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.45);
-}
-
-.won-summary-chip {
-  width: 100%;
-  border: none;
-  text-align: center;
-  padding: 9px 6px;
-  font-size: 11.5px;
-  color: var(--color-ink-muted);
-  background: rgba(255, 255, 255, 0.55);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    background 0.12s ease,
-    color 0.12s ease;
-}
-
-.won-summary-chip:hover {
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--color-ink);
+  background: var(--color-tray-empty);
 }
 
 /* Detail Pages */

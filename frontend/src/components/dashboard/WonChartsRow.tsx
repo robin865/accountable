@@ -50,6 +50,20 @@ interface CustomBarProps {
   value?: number;
 }
 
+const TOOLTIP_CONTENT_STYLE = {
+  background: "var(--color-surface-elevated)",
+  color: "var(--color-ink)",
+  border: "none",
+  borderRadius: 10,
+  boxShadow: "var(--shadow-overlay)",
+  fontFamily: "var(--font-mono)",
+  fontSize: 12,
+};
+
+const TOOLTIP_LABEL_STYLE = {
+  color: "var(--color-ink-muted)",
+};
+
 function DealBarShape({
   x = 0,
   y = 0,
@@ -67,7 +81,7 @@ function DealBarShape({
         height={4}
         rx={2}
         ry={2}
-        fill="#D7E2E5"
+        fill="var(--color-chart-bar-zero)"
       />
     );
   }
@@ -79,7 +93,7 @@ function DealBarShape({
       height={height}
       rx={5}
       ry={5}
-      fill="#FFC145"
+      fill="var(--color-secondary)"
     />
   );
 }
@@ -122,7 +136,10 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
               data={chartData}
               margin={{ top: 24, right: 18, left: 4, bottom: 4 }}
             >
-              <CartesianGrid stroke="#E6EEF0" vertical={false} />
+              <CartesianGrid
+                stroke="var(--color-chart-grid)"
+                vertical={false}
+              />
               <XAxis
                 dataKey="shortMonth"
                 axisLine={false}
@@ -130,9 +147,9 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                 tickMargin={8}
                 padding={{ left: 12, right: 12 }}
                 tick={{
-                  fill: "#4A6B76",
+                  fill: "var(--color-ink-muted)",
                   fontSize: 11,
-                  fontFamily: "JetBrains Mono, monospace",
+                  fontFamily: "var(--font-mono)",
                 }}
               />
               <YAxis
@@ -145,12 +162,13 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                   v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${v}`
                 }
                 tick={{
-                  fill: "#6E8B94",
+                  fill: "var(--color-ink-subtle)",
                   fontSize: 11,
-                  fontFamily: "JetBrains Mono, monospace",
+                  fontFamily: "var(--font-mono)",
                 }}
               />
               <Tooltip
+                cursor={{ stroke: "var(--color-chart-grid)" }}
                 formatter={(value: number) => [
                   formatCurrency(value),
                   "Revenue won",
@@ -158,19 +176,14 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                 labelFormatter={(_label, payload) =>
                   payload?.[0]?.payload?.label ?? ""
                 }
-                contentStyle={{
-                  background: "#FFFFFF",
-                  border: "none",
-                  borderRadius: 10,
-                  boxShadow: "0 6px 20px rgba(7, 59, 76, 0.12)",
-                  fontFamily: "JetBrains Mono, monospace",
-                  fontSize: 12,
-                }}
+                contentStyle={TOOLTIP_CONTENT_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                itemStyle={{ color: "var(--color-primary-text)" }}
               />
               <Line
                 type="linear"
                 dataKey="revenue_won"
-                stroke="#06D6A0"
+                stroke="var(--color-primary)"
                 strokeWidth={3}
                 isAnimationActive={false}
                 dot={(props: {
@@ -188,8 +201,12 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                         cx={cx}
                         cy={cy}
                         r={radius}
-                        fill={isPeak ? "#06D6A0" : "#FFFFFF"}
-                        stroke="#048A67"
+                        fill={
+                          isPeak
+                            ? "var(--color-primary)"
+                            : "var(--color-surface)"
+                        }
+                        stroke="var(--color-primary-text)"
                         strokeWidth={value > 0 ? 2.5 : 2}
                       />
                       {isPeak && (
@@ -197,8 +214,8 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                           x={cx}
                           y={cy - 12}
                           textAnchor="middle"
-                          fill="#048A67"
-                          fontFamily="JetBrains Mono, monospace"
+                          fill="var(--color-primary-text)"
+                          fontFamily="var(--font-mono)"
                           fontSize={11}
                           fontWeight={600}
                         >
@@ -210,8 +227,8 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                 }}
                 activeDot={{
                   r: 5.5,
-                  fill: "#06D6A0",
-                  stroke: "#048A67",
+                  fill: "var(--color-primary)",
+                  stroke: "var(--color-primary-text)",
                   strokeWidth: 2.5,
                 }}
               />
@@ -231,16 +248,19 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
               data={chartData}
               margin={{ top: 24, right: 14, left: -14, bottom: 4 }}
             >
-              <CartesianGrid stroke="#E6EEF0" vertical={false} />
+              <CartesianGrid
+                stroke="var(--color-chart-grid)"
+                vertical={false}
+              />
               <XAxis
                 dataKey="shortMonth"
                 axisLine={false}
                 tickLine={false}
                 tickMargin={8}
                 tick={{
-                  fill: "#4A6B76",
+                  fill: "var(--color-ink-muted)",
                   fontSize: 11,
-                  fontFamily: "JetBrains Mono, monospace",
+                  fontFamily: "var(--font-mono)",
                 }}
               />
               <YAxis
@@ -250,28 +270,24 @@ export function WonChartsRow({ monthlyWon }: WonChartsRowProps) {
                 axisLine={false}
                 tickLine={false}
                 tick={{
-                  fill: "#6E8B94",
+                  fill: "var(--color-ink-subtle)",
                   fontSize: 11,
-                  fontFamily: "JetBrains Mono, monospace",
+                  fontFamily: "var(--font-mono)",
                 }}
               />
               <Tooltip
+                cursor={{ fill: "var(--color-surface-soft)" }}
                 formatter={(value: number) => [value, "Deals won"]}
                 labelFormatter={(_label, payload) =>
                   payload?.[0]?.payload?.label ?? ""
                 }
-                contentStyle={{
-                  background: "#FFFFFF",
-                  border: "none",
-                  borderRadius: 10,
-                  boxShadow: "0 6px 20px rgba(7, 59, 76, 0.12)",
-                  fontFamily: "JetBrains Mono, monospace",
-                  fontSize: 12,
-                }}
+                contentStyle={TOOLTIP_CONTENT_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                itemStyle={{ color: "var(--color-secondary-text)" }}
               />
               <Bar
                 dataKey="deals_won"
-                fill="#FFC145"
+                fill="var(--color-secondary)"
                 maxBarSize={24}
                 isAnimationActive={false}
                 shape={<DealBarShape />}

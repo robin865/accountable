@@ -47,7 +47,7 @@ export function DealCardContent({ deal, isOverlay = false }: DealCardProps) {
           className={deal.close_date ? "mono" : undefined}
           style={
             deal.is_overdue
-              ? { color: "var(--color-alert)", fontWeight: 600 }
+              ? { color: "var(--color-alert-text)", fontWeight: 600 }
               : undefined
           }
         >

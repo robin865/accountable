@@ -133,7 +133,7 @@ export function DealsPage() {
               style={{
                 fontSize: 12.5,
                 color: row.original.is_overdue
-                  ? "var(--color-alert)"
+                  ? "var(--color-alert-text)"
                   : "var(--color-ink)",
                 fontWeight: row.original.is_overdue ? 600 : 400,
               }}
