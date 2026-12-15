@@ -34,4 +34,4 @@ pre-commit:
             glob: "backend/**/*.py"
             run: uv run --frozen ty check backend
           - name: secret-scan
-            run: gitleaks git --pre-commit --no-banner .
+            run: gitleaks git --pre-commit --staged --no-banner .

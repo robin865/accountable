@@ -42,7 +42,12 @@ const checkSteps = [
     args: ["git", "--no-banner", "."],
   },
   {
-    name: "Secret scan - tracked changes (gitleaks)",
+    name: "Secret scan - staged changes (gitleaks)",
+    cmd: "gitleaks",
+    args: ["git", "--pre-commit", "--staged", "--no-banner", "."],
+  },
+  {
+    name: "Secret scan - unstaged changes (gitleaks)",
     cmd: "gitleaks",
     args: ["git", "--pre-commit", "--no-banner", "."],
   },
