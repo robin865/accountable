@@ -10,6 +10,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STANDARDS.md`: coding and testing guidelines to follow
 - `docs/STATUS.md`: how to run the app and what's done so far
 - `docs/REVIEW.md`: review policy applied before merging changes
+- `docs/IMPROVE.md`: follow at Deploy, after the review fixes and before the merge
 
 ## Testing and Checks
 

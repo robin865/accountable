@@ -83,6 +83,7 @@ Tracked from `docs/REVIEW.md` review:
 - Added `lefthook` pre-commit hook (`lefthook.yml`, installed via `npm run prepare`) that formats and re-stages staged frontend/backend files first (`Prettier`, `ruff format`), then runs lint (`ESLint`, `ruff check`), typechecks (`tsc`, `ty`), and staged secret scanning (`gitleaks`) without running tests.
 - Added Copilot CLI project hooks in `.github/hooks/quality-gates.json`: `preToolUse` (`.github/hooks/block-env-edit.mjs`) blocking edits to `.env` (and `.env.*` except `.env.example`) across file-edit and shell tools, and `agentStop` (`.github/hooks/stop-check.mjs`) running `npm run check:quick` at turn end and blocking once (`stop_hook_active` guard) with failure output so the agent can fix issues without looping forever.
 - Added GitHub Actions CI workflow in `.github/workflows/ci.yml` (`check` job on every push to any branch): installs `gitleaks` (`v8.30.1`) and scans full git history first, sets up Node 26 and `astral-sh/setup-uv@v10.4.2` (latest `uv`), runs `npm run check` using the runner's pre-installed Google Chrome, and uploads `playwright-report/` on failure (with HTML report output enabled in `e2e/playwright.config.ts`).
+- Added `docs/IMPROVE.md` and linked it in `AGENTS.md` to run at Deploy after review fixes and before merging.
 
 ## Next (post-MVP)
 
