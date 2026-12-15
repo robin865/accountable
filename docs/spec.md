@@ -15,12 +15,13 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 Accountable is a business management system: a sales CRM built to grow into a full Business OS, including ERP. Today it is a complete single-user local sales CRM running on the user's own computer — a private Salesforce focused on everyday CRM essentials, designed to feel sharp, modern, and professional.
 
 - **Target user and scale**: One salesperson managing up to a few hundred organizations, contacts, and deals on their own computer every day, with no external systems connected yet. Server-side pagination is not required at this scale.
-- **Operating environment**: Light mode, designed for modern desktop browsers (Chrome primary) at a minimum viewport width of `1280px`, running completely offline with no external CDN or internet dependencies.
+- **Operating environment**: Light mode (default) and dark mode (choice remembered in browser `localStorage`), designed for modern desktop browsers (Chrome primary) at a minimum viewport width of `1280px`, running completely offline with no external CDN or internet dependencies.
 
 ### Included today
 
 - Single-user local sales CRM running on the user's computer with persistent SQLite storage.
 - Six sections: **Dashboard**, **Organizations**, **Contacts**, **Deals**, **Pipeline**, and **Activities**.
+- Light and dark mode with a theme toggle in the left command rail footer on every page, defaulting to light mode and persisting the choice in `localStorage`.
 - Four record types: **Organization**, **Contact**, **Deal**, and **Activity** (including read-only system stage-change entries).
 - Top-bar global search plus per-table search, column sorting, Contact status filtering, and global Activities filtering.
 - Full create, edit, and confirmed delete flows with exact cascade and unlink rules.
@@ -31,7 +32,7 @@ Accountable is a business management system: a sales CRM built to grow into a fu
 ### Currently out of scope (planned for future changes)
 
 - Sign-in, user accounts, multi-user sharing, or actor attribution.
-- Dark mode and phone/mobile layouts.
+- Automatic OS/device dark mode syncing (`prefers-color-scheme`) and phone/mobile layouts.
 - AI features, email/calendar/phone integrations, currencies other than US dollars, reports beyond the dashboard, tags or custom fields, customizable pipeline stages, and data import/export.
 - Cloud deployment (Supabase Postgres and Render).
 
@@ -65,17 +66,17 @@ accountable/
 ├── frontend/
 │   ├── package.json          # Workspace package (React, Vite, TypeScript, Vitest)
 │   ├── vite.config.ts        # Dev server (127.0.0.1:5173 default), /api proxy, Vitest config
-│   ├── index.html
+│   ├── index.html            # Shell HTML with inline pre-paint theme initialization script
 │   └── src/
 │       ├── main.tsx          # Entry point + local @fontsource imports
 │       ├── App.tsx           # Client-side routes (unknown paths redirect to /)
 │       ├── api/              # Base HTTP transport (client.ts) and CRM calls (crm.ts)
 │       ├── components/       # Layout shell, modals, tables, charts, pipeline, timeline, badges
 │       ├── pages/            # Dashboard, Organizations, Contacts, Deals, Pipeline, Activities, details
-│       ├── hooks/            # Keyboard shortcuts
+│       ├── hooks/            # Keyboard shortcuts and theme preference state
 │       ├── types/            # Shared TypeScript API/domain types (crm.ts)
 │       ├── utils/            # Currency, dates, rounding, duplicate checks, safe URL helpers (format.ts)
-│       ├── styles/           # Brand CSS custom properties (tokens.css) and light-mode styles (global.css)
+│       ├── styles/           # Brand CSS custom properties for light/dark modes (tokens.css) and theme-aware styles (global.css)
 │       └── __tests__/        # Vitest unit/component tests
 ├── e2e/
 │   ├── playwright.config.ts  # Uses installed Chrome, starts app against isolated temp DB
@@ -373,7 +374,7 @@ Base path: `/api`. All request and response bodies are UTF-8 JSON. Validation er
 
 ## 5. Brand and Visual Design System
 
-Accountable currently uses **light mode only** and adheres strictly to the Accountable brand guidelines.
+Accountable supports **light mode** (default) and **dark mode**, adhering strictly to the Accountable brand guidelines. All theme colors live in one place as CSS custom properties in `frontend/src/styles/tokens.css` (`:root` for light mode and `[data-theme="dark"]` for dark mode), with no scattered component-level theme overrides. Light mode looks identical to the original light-only design apart from the toggle in the left command rail footer.
 
 ### 5.1 Typography (locally bundled, offline)
 
@@ -387,21 +388,38 @@ Use `tabular-nums` on `JetBrains Mono` numerical columns so currency values and 
 
 ### 5.2 Color Tokens
 
-| Token | Hex | On-color text | Usage |
-| --- | --- | --- | --- |
-| `--color-page` | `#F0F4F5` | `#073B4C` | Application page background |
-| `--color-surface` | `#FFFFFF` | `#073B4C` | Panels, cards, tables, modals, sidebar |
-| `--color-ink` | `#073B4C` | — | Primary Midnight ink on light backgrounds |
-| `--color-ink-muted` | `#4A6B76` | — | Secondary labels, captions, table headings (derived from Midnight) |
-| `--color-primary` | `#06D6A0` | `#073B4C` | Primary action buttons, active states, 1st chart/stage series (Sea Green) |
-| `--color-primary-text` | `#048A67` | — | Darkened Sea Green for small readable text/links on light backgrounds |
-| `--color-secondary` | `#FFC145` | `#073B4C` | 2nd chart/stage series, due-today badges, duplicate warnings (Marigold) |
-| `--color-secondary-text` | `#9A6B00` | — | Darkened Marigold for small readable text on light backgrounds |
-| `--color-tertiary` | `#F78C6B` | `#073B4C` | 3rd chart/stage series (Coral) |
-| `--color-tertiary-text` | `#B84A27` | — | Darkened Coral for small readable text on light backgrounds |
-| `--color-info` | `#118AB2` | `#FFFFFF` | Informational badges, 4th chart/stage series, active links (Cerulean) |
-| `--color-alert` | `#EF476F` | `#FFFFFF` | Overdue indicators, destructive confirmations, error banners, Lost stage, 5th series (Raspberry) |
-| `--color-ink-dark-bg` | `#CDD8DB` | — | Sea Mist ink on dark Midnight surfaces (left command rail, Midnight KPI emphasis tile, and future dark mode) |
+All UI surfaces, text, badges, charts, dialogs, banners, inputs, and shadows consume tokens from `frontend/src/styles/tokens.css`. Small-text accent tokens are darkened on light backgrounds and lightened on dark backgrounds per the brand guidelines so text in dark mode maintains clear readability (`>= 4.5:1` contrast against dark surfaces).
+
+| Token | Light (`:root`) | Dark (`[data-theme="dark"]`) | On-color text | Usage |
+| --- | --- | --- | --- | --- |
+| `--color-page` | `#F0F4F5` | `#04232E` | `--color-ink` | Application page background |
+| `--color-surface` | `#FFFFFF` | `#000000` | `--color-ink` | Panels, cards, tables, modals, inputs, dropdowns |
+| `--color-surface-soft` | `#F5F8F9` | `#0C1C23` | `--color-ink` | Nested input fills, subtle controls, table hover/header tints |
+| `--color-tray` | `#E6EEF0` | `#092E3B` | `--color-ink` | Pipeline column trays and recessed containers |
+| `--color-ink` | `#073B4C` | `#CDD8DB` | — | Primary ink (Midnight on light, Sea Mist on dark) |
+| `--color-ink-muted` | `#4A6B76` | `#91ACB5` | — | Secondary labels, captions, table headings |
+| `--color-ink-subtle` | `#6E8B94` | `#7F9CA6` | — | Subtle metadata, axis ticks, placeholders |
+| `--color-rail` | `#073B4C` | `#073B4C` | `#CDD8DB` | Left command rail and Dashboard "Expected open revenue" emphasis KPI tile (stays Midnight in both modes) |
+| `--color-ink-dark-bg` | `#CDD8DB` | `#CDD8DB` | — | Sea Mist ink on Midnight surfaces (`--color-rail`) |
+| `--color-primary` | `#06D6A0` | `#06D6A0` | `#073B4C` | Primary action buttons, active states, 1st chart/stage series (Sea Green) |
+| `--color-primary-text` | `#048A67` | `#4FEBC2` | — | Readable Sea Green for small text, expected revenue figures, chart peak labels |
+| `--color-secondary` | `#FFC145` | `#FFC145` | `#073B4C` | 2nd chart/stage series, due-today badges, duplicate warnings (Marigold) |
+| `--color-secondary-text` | `#9A6B00` | `#FFD57A` | — | Readable Marigold for small text and warning copy |
+| `--color-secondary-tint` | `#FFF3D1` | `#2E2308` | `--color-secondary-text` | Duplicate warning banners and customized probability pills |
+| `--color-tertiary` | `#F78C6B` | `#F78C6B` | `#073B4C` | 3rd chart/stage series (Coral) |
+| `--color-tertiary-text` | `#B84A27` | `#FFA98F` | — | Readable Coral for small text |
+| `--color-info` | `#118AB2` | `#118AB2` | `#FFFFFF` | Informational badges, 4th chart/stage series (Cerulean) |
+| `--color-info-text` | `#118AB2` | `#4CC3E8` | — | Active links and informational text |
+| `--color-alert` | `#EF476F` | `#EF476F` | `#FFFFFF` | Overdue badges, destructive confirmations, Lost stage, 5th series (Raspberry) |
+| `--color-alert-text` | `#EF476F` | `#FF7A9A` | — | Inline validation errors and overdue date text |
+| `--color-alert-tint` | `#FDF0F3` | `#33101A` | `--color-alert-text` | API and form error banners |
+| `--color-badge-note-bg` | `#E4ECEE` | `#122B35` | `--color-ink` | `Note` activity badge fill |
+| `--color-badge-stage-bg` | `#EDF2F4` | `#0E242C` | `--color-ink-muted` | `Stage change` activity badge fill |
+| `--color-chart-grid` | `#E6EEF0` | `#163A47` | — | Horizontal chart gridlines |
+| `--color-chart-bar-zero` | `#D7E2E5` | `#163A47` | — | Zero-value bar stubs on monthly deals chart |
+| `--color-backdrop` | `rgba(7, 59, 76, 0.36)` | `rgba(2, 14, 19, 0.72)` | — | Modal and confirmation dialog backdrop scrim |
+| `--color-surface-elevated` | `#FFFFFF` | `#081419` | `--color-ink` | Floating overlays (search dropdown, chart tooltips, dragged card) so overlays stay distinct above `#000000` panels without borders |
+| `--shadow-overlay` | `0 10px 28px rgba(7, 59, 76, 0.14)` | `0 12px 32px rgba(0, 0, 0, 0.65)` | — | Elevation for dropdowns, modals, tooltips, and dragged cards |
 
 ### 5.3 Brand Series and Stage Mapping
 
@@ -419,17 +437,24 @@ When multiple categories sit side by side, follow the brand order: **Sea Green -
   - `Qualified`: Marigold `#FFC145` (Midnight text)
   - `Customer`: Sea Green `#06D6A0` (Midnight text)
 - **Activity type badges**:
-  - `Note`: Soft Sea Mist tint `#E4ECEE` with Midnight `#073B4C` text
+  - `Note`: `--color-badge-note-bg` (`#E4ECEE` light / `#122B35` dark) with `--color-ink` text
   - `Call`: Sea Green `#06D6A0` with Midnight `#073B4C` text
   - `Email`: Cerulean `#118AB2` with White `#FFFFFF` text
-  - `Stage change`: Soft neutral `#EDF2F4` with muted Midnight text and lock/audit icon
+  - `Stage change`: `--color-badge-stage-bg` (`#EDF2F4` light / `#0E242C` dark) with `--color-ink-muted` text and lock/audit icon
 
 ### 5.4 Surfaces and Visual Rules
 
-- **Rounded panels with no outline**: Cards, modals, tables, and pipeline columns use `#FFFFFF` backgrounds on `#F0F4F5` with `12px`–`16px` border radius and **no outer border**. Use subtle elevation (`0 2px 8px rgba(7, 59, 76, 0.05)`) only where separation helps (e.g., dropdowns, modals, dragged cards).
+- **Rounded panels with no outline**: Cards, modals, tables, and pipeline column cards use `--color-surface` backgrounds (`#FFFFFF` on `#F0F4F5` in light mode; `#000000` on `#04232E` in dark mode) with `12px`–`16px` border radius and **no outer border**. Use token-driven elevation (`--shadow-overlay`, `--color-surface-elevated`, and `--color-backdrop`) only where separation helps (e.g., dropdowns, modals, chart tooltips, dragged cards).
 - **No single-edge borders**: Never place accent borders on one edge of a card (no left-edge color strips on KPI cards or pipeline cards) and no single-line hairline border across the top of the page.
 - **No gradient overuse**: Use clean flat solid colors across surfaces, charts, badges, and buttons.
 - **Copy and tone**: Plain business English, short labels, no jargon, no exclamation marks. Every monetary figure displays its currency symbol (`$0`, `$48,500`, `$1,240,000`).
+
+### 5.5 Theme Switching and Persistence
+
+- **Default**: Light mode is always the default on a fresh browser session. The app does **not** follow the OS/device `prefers-color-scheme` setting.
+- **Persistence**: Selecting light or dark mode writes `'light'` or `'dark'` to browser `localStorage` (key `accountable-theme`) with no backend or database changes. Invalid or inaccessible storage values fall back safely to light mode.
+- **No flash on reload**: A small inline script in `frontend/index.html` reads `localStorage` before first paint and sets `data-theme="dark"` on `document.documentElement` when dark mode is saved.
+- **Native controls**: `:root` sets `color-scheme: light` and `[data-theme="dark"]` sets `color-scheme: dark` so browser-native date/time pickers and scrollbars match the active theme.
 
 ---
 
@@ -440,30 +465,30 @@ Visual layout and surface hierarchy follow **Mockup 4** (`docs/mockups/04-comman
 ### 6.1 Application Shell and Global Search
 
 - **Viewport target**: Modern desktop browsers (Chrome primary) at `>= 1280px` width. Unknown frontend routes redirect to `/`.
-- **Midnight left command rail** (`212px` fixed width, full-height Midnight `#073B4C` rail with Sea Mist `#CDD8DB` ink, no edge borders):
+- **Midnight left command rail** (`212px` fixed width, full-height Midnight `#073B4C` rail with Sea Mist `#CDD8DB` ink in both light and dark modes, no edge borders):
   - Brand mark (Sea Green `#06D6A0` square dot + `Accountable` in Instrument Sans bold white + quiet Instrument Serif italic subtitle such as `Daily sales desk`).
   - Six navigation items with icons: `Dashboard`, `Organizations`, `Contacts`, `Deals`, `Pipeline`, `Activities`. Active item uses a rounded Sea Green `#06D6A0` pill with Midnight `#073B4C` text; hover uses subtle white tint.
-  - Compact workspace/date footer card at the bottom of the rail.
-- **Page header bar** (sits directly on `#F0F4F5` canvas, no top or bottom hairline border):
+  - Footer area at the bottom of the rail containing the **theme toggle button** (visible on every page across every section, with a Lucide `Moon` / `Sun` icon and plain label such as `Dark mode` / `Light mode`, accessible `aria-pressed` state, switching modes immediately and persisting to `localStorage`) alongside the compact workspace/date footer card.
+- **Page header bar** (sits directly on the `--color-page` canvas, no top or bottom hairline border; unchanged in light mode):
   - Current section heading and quiet Instrument Serif italic subtitle on the left.
-  - **Global search input** and primary action button(s) on the right (rounded white input, placeholder `Search orgs, contacts, deals`, shortcut hint `/` or `Ctrl K` / `Cmd K`).
-  - Typing queries `GET /api/search?q=...` (debounced ~150ms with stale-response cancellation) and opens a rounded white dropdown with grouped results under `Organizations`, `Contacts`, and `Deals`. Clicking a result (or pressing Arrow keys + Enter) navigates straight to its detail page (`/organizations/:id`, `/contacts/:id`, `/deals/:id`). Shows `No matching records` when empty, or an error alert (`role="alert"`) if the search request fails.
-- **Global API error banner**: If a request fails because the backend is unreachable or returns an error, display a clear Raspberry alert banner with a `Retry` button rather than failing silently.
+  - **Global search input** and primary action button(s) on the right (rounded `--color-surface` input, placeholder `Search orgs, contacts, deals`, shortcut hint `/` or `Ctrl K` / `Cmd K`).
+  - Typing queries `GET /api/search?q=...` (debounced ~150ms with stale-response cancellation) and opens a rounded `--color-surface-elevated` dropdown with grouped results under `Organizations`, `Contacts`, and `Deals`. Clicking a result (or pressing Arrow keys + Enter) navigates straight to its detail page (`/organizations/:id`, `/contacts/:id`, `/deals/:id`). Shows `No matching records` when empty, or an error alert (`role="alert"`) if the search request fails.
+- **Global API error banner**: If a request fails because the backend is unreachable or returns an error, display a clear theme-aware Raspberry alert banner (`--color-alert-tint`, `--color-alert`, `--color-alert-text`) with a `Retry` button rather than failing silently.
 
 ### 6.2 Dashboard (`/`)
 
 Landing page following `04-command-horizon-dashboard.html`:
 
 1. **Top Showcase Row** (`1.25fr : 1fr` asymmetric grid):
-   - **Sales Funnel by Stage** (left rounded white panel): Centered geometric 5-stage horizontal funnel across `New`, `Qualified`, `Proposal`, `Negotiation`, and `Won` in the brand stage palette, showing deal count on the left, proportional rounded stage bar with `$` total in the center, and expected `$` revenue on the right (all figures in `JetBrains Mono`). Clicking a stage navigates to `/pipeline`.
+   - **Sales Funnel by Stage** (left rounded `--color-surface` panel): Centered geometric 5-stage horizontal funnel across `New`, `Qualified`, `Proposal`, `Negotiation`, and `Won` in the brand stage palette, showing deal count on the left, proportional rounded stage bar with `$` total in the center, and expected `$` revenue on the right (all figures in `JetBrains Mono`). Clicking a stage navigates to `/pipeline`.
    - **2×2 KPI Bento Grid** (right four rounded tiles, large `JetBrains Mono` figures):
-     - **Expected open revenue** (Midnight `#073B4C` emphasis tile with Sea Green `#06D6A0` headline figure and Sea Mist `#CDD8DB` subtext): total weighted `$` value across open deals (`value * probability`).
+     - **Expected open revenue** (Midnight `#073B4C` emphasis tile in both light and dark modes, with Sea Green `#06D6A0` headline figure and Sea Mist `#CDD8DB` subtext): total weighted `$` value across open deals (`value * probability`).
      - **Open pipeline value**: total `$` value of open deals plus Raspberry pill when overdue open deals exist.
      - **Won revenue (12 months)**: total `$` won and count of deals won over the last 12 months.
      - **Open follow-ups**: total open follow-ups, with a Raspberry `N overdue` pill whenever `overdue_follow_ups > 0` and due-today count.
-2. **Equal 6:6 Trend Charts Row** (2-column grid of rounded white cards):
-   - **Monthly revenue won (Line Chart)**: Recharts `LineChart` over the last 12 months in Sea Green (`#06D6A0` stroke, darkened `#048A67` peak callout/tooltip text, `$` formatted Y-axis and tooltips in `JetBrains Mono`).
-   - **Deals won by month (Bar Chart)**: Recharts `BarChart` over the last 12 months in Marigold (`#FFC145` rounded-top bars, integer deal counts in `JetBrains Mono`).
+2. **Equal 6:6 Trend Charts Row** (2-column grid of rounded `--color-surface` cards, with chart gridlines, axis ticks, dot fills, zero-value stubs, and tooltips reading from `tokens.css` so they follow both light and dark modes):
+   - **Monthly revenue won (Line Chart)**: Recharts `LineChart` over the last 12 months in Sea Green (`--color-primary` `#06D6A0` stroke, `--color-primary-text` peak callout/tooltip text, `--color-surface` dot fill, `$` formatted Y-axis and tooltips in `JetBrains Mono`).
+   - **Deals won by month (Bar Chart)**: Recharts `BarChart` over the last 12 months in Marigold (`--color-secondary` `#FFC145` rounded-top bars, `--color-chart-bar-zero` zero-month stubs, integer deal counts in `JetBrains Mono`).
 3. **Bottom 7:5 Operational Row**:
    - **Open follow-ups** (left, 7 cols): Tabular list of all open follow-ups sorted overdue first, then due today, then upcoming. Each row has an inline checkbox/`Mark done` control, description, clickable link to the contact or deal, and due date badge (Raspberry pill for `< today`, Marigold `Due today` pill for `== today`, plain date for future). Marking done calls `PATCH /api/activities/{id}` with `{ "is_done": true }` and immediately updates the list and KPI count. Shows a clean empty state when no follow-ups remain.
    - **Recent activity** (right, 5 cols): Latest 10 entries (logged activities and automatic stage changes), newest first, with type pill, description, timestamp, link to the related contact or deal, and a `View all` link to `/activities`.
@@ -512,16 +537,16 @@ Landing page following `04-command-horizon-dashboard.html`:
 
 Board layout following `04-command-horizon-pipeline.html`:
 
-- **Unified Open Pipeline Stage-Mix Meter panel** (rounded white panel above the board):
-  - Displays live **Open pipeline** (`$...`), **Expected revenue** (`$...` in darkened Sea Green), and **Open deals** count in `JetBrains Mono`, alongside a stage percentage legend and a single full-width proportional color bar across the four open stages (`New`, `Qualified`, `Proposal`, `Negotiation`), recalculating immediately on every card move, create, edit, or delete.
+- **Unified Open Pipeline Stage-Mix Meter panel** (rounded `--color-surface` panel above the board):
+  - Displays live **Open pipeline** (`$...`), **Expected revenue** (`$...` in `--color-primary-text`: darkened Sea Green on light, lightened Sea Green on dark), and **Open deals** count in `JetBrains Mono`, alongside a stage percentage legend and a single full-width proportional color bar across the four open stages (`New`, `Qualified`, `Proposal`, `Negotiation`), recalculating immediately on every card move, create, edit, or delete.
 - **Six-column Kanban board** (`New`, `Qualified`, `Proposal`, `Negotiation`, `Won`, `Lost`):
-  - Designed to display all six columns cleanly at `>= 1280px` desktop widths inside recessed `#E6EEF0` rounded trays. All deals in every column (including `Won`) are rendered directly with no column collapsing.
-  - **Column header card** (rounded white card at top of each tray): Stage color swatch, stage name, deal count, `+` button to add a new deal pre-set to that stage, column total value (`$...`), and column expected revenue (`Exp $...`, shown on every column including `Won` and `Lost`).
-  - **Compact deal cards**: Rounded white cards (no outline, no side border) showing:
+  - Designed to display all six columns cleanly at `>= 1280px` desktop widths inside recessed rounded trays (`--color-tray`: `#E6EEF0` in light mode, `#092E3B` in dark mode). All deals in every column (including `Won`) are rendered directly with no column collapsing.
+  - **Column header card** (rounded `--color-surface` card at top of each tray): Stage color swatch, stage name, deal count, `+` button to add a new deal pre-set to that stage, column total value (`$...`), and column expected revenue (`Exp $...`, shown on every column including `Won` and `Lost`).
+  - **Compact deal cards**: Rounded `--color-surface` cards (no outline, no side border) showing:
     - Prominent Raspberry `Overdue` pill at top on open deals where `close_date < today`
     - Deal name (clickable link to `/deals/:id`) top-left and `$` value top-right in `JetBrains Mono`
     - Organization name
-    - Close date (highlighted in Raspberry when overdue, or `No close date`) and probability tag (`...%`, highlighted in soft Marigold when manually customized)
+    - Close date (highlighted in `--color-alert-text` when overdue, or `No close date`) and probability tag (`...%`, highlighted in `--color-secondary-tint` / `--color-secondary-text` when manually customized)
   - **Empty column state**: Shows a quiet drop zone cue when a column has zero deals.
   - **Drag-and-drop (`@dnd-kit`)**:
     - Drag any card across columns to change its stage, or up/down inside its own column to drop it at any exact slot. Dropping on a column header places the card at index `0`; dropping on a column's empty bottom area places it at the end of that column (including within the same column).
@@ -531,9 +556,11 @@ Board layout following `04-command-horizon-pipeline.html`:
 
 ### 6.7 Modals, Forms, Validation, and Keyboard Ergonomics
 
+All modals, delete confirmation dialogs, form controls (including native date/time pickers via `color-scheme`), inline validation messages, and warning banners follow the active light or dark theme tokens from `tokens.css`.
+
 - **Create / Edit modals** for Organization, Contact, Deal, and Activity:
   - Inline validation messages below required or invalid fields (e.g., blank name, invalid `http://`/`https://` website URL, negative or non-integer deal value, probability outside `0–100`, activity with neither contact nor deal, invalid `Occurred at` date-time).
-  - Real-time trimmed, case-insensitive duplicate warnings (Marigold banner) on Organization `name` and Contact `email` that warn without preventing save.
+  - Real-time trimmed, case-insensitive duplicate warnings (Marigold `--color-secondary-tint` / `--color-secondary-text` banner) on Organization `name` and Contact `email` that warn without preventing save.
   - Deal form auto-populates `probability` from the selected stage's default when `stage` changes (and sets `close_date` to today when switching to `Won` or `Lost`), while keeping user overrides when stage does not change.
   - Activity form includes an `Occurred at` (`datetime-local`) input; untouched creates omit `occurred_at` so the backend stamps full-second UTC time, and untouched edits preserve existing seconds.
 - **Delete confirmation dialog**:
@@ -553,7 +580,7 @@ Board layout following `04-command-horizon-pipeline.html`:
 Global chronological activity log following `04-command-horizon-activities.html`:
 
 - Header with `Activities` heading, Instrument Serif subtitle, global search, and primary `Log activity` button.
-- Filter toolbar inside the rounded white panel (with debounced search and stale-response cancellation):
+- Filter toolbar inside the rounded `--color-surface` panel (with debounced search and stale-response cancellation):
   - Search input matching descriptions, contacts, deals, and organizations
   - Segmented type control (`All`, `Note`, `Call`, `Email`, `Stage`)
   - Organization selector (`All organizations` or a specific organization)
@@ -607,6 +634,7 @@ Run against a temporary SQLite file via `ACCOUNTABLE_DB_PATH` (`backend/tests/`)
 
 Run in `frontend/src/__tests__/`:
 - Currency (`$`), half-up expected revenue, safe external URL, `datetime-local`, and overdue date (`< today` vs `== today` vs `null`) helpers.
+- Theme state and persistence: defaults to light mode (ignoring `prefers-color-scheme`), toggles between light and dark modes, persists to `localStorage`, restores saved dark mode, and falls back safely to light mode on invalid or unavailable storage.
 - Inline form validation and trimmed case-insensitive duplicate warnings for Organization name and Contact email.
 - Deal form auto-probability update on stage change and Main Contact filtering/reset when Organization changes.
 - Delete confirmation dialog rendering exact cascade/unlink counts and guarding against impact fetch failures.
@@ -615,7 +643,8 @@ Run in `frontend/src/__tests__/`:
 ### 8.3 End-to-End Browser Tests (`e2e/` Playwright Test + Chrome)
 
 Starts backend and frontend against an isolated temporary SQLite database (cleaned up by `e2e/global-teardown.ts`) and verifies:
-- Initial load lands on Dashboard with seeded KPIs, line chart, bar chart, sales funnel, recent activity, and open follow-ups, with zero external font/CDN requests and zero browser console errors across all routes including `/activities`.
+- Initial load lands on Dashboard in light mode with seeded KPIs, line chart, bar chart, sales funnel, recent activity, and open follow-ups, with zero external font/CDN requests and zero browser console errors across all routes including `/activities`.
+- Dark mode toggle in the left command rail footer switches between light and dark modes across sections, updates `data-theme` and computed dark-mode tokens (`#04232E` page, `#000000` panels), and remembers the selected mode after a full page reload.
 - CRUD + search + sort + persistence across page reload for Organizations, Contacts (including status filter and optional org), and Deals (including optional contact and overdue highlight).
 - Global search (including keyboard navigation) finds and navigates to Organizations, Contacts, and Deals.
 - Cascade/unlink deletion confirmation and resulting state (deleting a Contact keeps its Deal unlinked; deleting an Organization cascades).
@@ -625,4 +654,4 @@ Starts backend and frontend against an isolated temporary SQLite database (clean
 
 ### 8.4 Browser Walkthrough
 
-Changes affecting UI screens or interactive flows should also be walked through by eye in Chrome at `>= 1280px` width to verify brand adherence (fonts, colors, rounded borderless white cards on `#F0F4F5`, no single-edge borders, no gradient overuse, `$` formatting, plain English copy) and zero console or external network errors.
+Changes affecting UI screens or interactive flows should also be walked through by eye in Chrome at `>= 1280px` width in both light mode and dark mode to verify brand adherence (fonts, colors, rounded borderless `#FFFFFF` cards on `#F0F4F5` in light mode and `#000000` cards on `#04232E` with `#CDD8DB` ink and distinct `#073B4C` rail/emphasis tile in dark mode, readable contrast across charts/dialogs/messages, no single-edge borders, no gradient overuse, `$` formatting, plain English copy) and zero console or external network errors.
