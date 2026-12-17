@@ -93,6 +93,12 @@ Tracked from `docs/REVIEW.md` review:
 - Addressed `docs/REVIEW.md` findings: preserved in-session theme across route remounts when `localStorage` throws, removed conflicting `aria-pressed` from the dynamic-label theme toggle button, removed unused `--color-alert-tint`, and synced all token and plan documentation in `docs/spec.md` and `docs/changes/dark-mode/plan.md`.
 - Ran `docs/IMPROVE.md` at Deploy: captured recurring spec/plan drift, route-remount error-path, and test-mechanism-proof lessons in `AGENTS.md` and `docs/REVIEW.md`, refreshed out-of-date repo/command listings in `docs/spec.md` and `docs/TECH_STACK.md`, and tightened `docs/IMPROVE.md`.
 
+## Subagents (`subagents`)
+
+- Added two read-only project subagents under `.github/agents/` configured to run on Sonnet (`claude-sonnet-5.5` with Sonnet fallbacks):
+  - `reviewer` (`.github/agents/reviewer.agent.md`): reviews branch changes across all six `docs/REVIEW.md` passes (`read`, `search`, read-only `shell`) and reports findings by severity without modifying files.
+  - `ui-check` (`.github/agents/ui-check.agent.md`): inspects the running app in the browser via the `playwright` MCP server (`read`, `search`, `playwright`, `brand` skill), saves screenshots to git-ignored `.playwright-mcp/`, and reports broken or off-brand UI against the `brand` skill and `docs/spec.md` without changing code.
+
 ## Next (post-MVP)
 
 - User authentication, multi-user sharing, and Postgres migration via Supabase, followed by cloud deployment on Render.
